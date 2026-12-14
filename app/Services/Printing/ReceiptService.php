@@ -91,7 +91,7 @@ class ReceiptService
             $marker = $item->is_billed ? '' : ' [NOT BILLED]';
             $esc->line($item->test_name.$marker);
             $esc->leftRight(
-                '  '.($item->test_code ?: 'LAB').'   P:'.($item->performed ? 'Y' : 'N').' V:'.($item->verified ? 'Y' : 'N'),
+                '  '.($item->test_code ?: 'LAB').'   P:'.($item->performed ? 'Y' : 'N'),
                 number_format((float) $item->unit_price, 2)
             );
         }
@@ -114,11 +114,9 @@ class ReceiptService
 
         $billableCount = $bill->items->where('is_billed', true)->count();
         $performedCount = $bill->items->where('performed', true)->count();
-        $verifiedCount = $bill->items->where('verified', true)->count();
 
         $esc->leftRight('Tests billed:', (string) $billableCount)
-            ->leftRight('Performed:', (string) $performedCount)
-            ->leftRight('Verified:', (string) $verifiedCount);
+            ->leftRight('Performed:', (string) $performedCount);
 
         $esc->feed(1)->align('center');
 

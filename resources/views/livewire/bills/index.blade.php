@@ -8,7 +8,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Transaction history</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Bills &amp; receipts</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Bills &amp; receipts</h2>
             <p class="text-sm text-slate-500">Search, inspect, reprint or cancel bills. Financial records are never deleted.</p>
         </div>
         <a href="{{ route('billing') }}" class="btn-primary">
@@ -162,7 +162,7 @@
                 <div class="flex items-start gap-3">
                     <div class="rounded-full bg-rose-100 p-2 text-rose-600"><x-icon name="warning" class="h-6 w-6" /></div>
                     <div>
-                        <h3 class="text-lg font-black text-slate-900">Cancel bill {{ $voidingBill->invoice_number }}?</h3>
+                        <h3 class="text-lg font-semibold text-slate-900">Cancel bill {{ $voidingBill->invoice_number }}?</h3>
                         <p class="mt-1 text-sm text-slate-500">
                             {{ $voidingBill->patient_name }} &middot; {{ $currency }} {{ number_format((float) $voidingBill->grand_total, 2) }}
                         </p>

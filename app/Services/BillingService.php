@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Bill;
-use App\Models\BillItem;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\Test;
@@ -48,7 +47,9 @@ class BillingService
                         return [
                             'test_id' => (int) $group->first()['test_id'],
                             'performed' => $group->contains(fn ($r) => filter_var($r['performed'] ?? false, FILTER_VALIDATE_BOOL)),
-                            'verified' => $group->contains(fn ($r) => filter_var($r['verified'] ?? false, FILTER_VALIDATE_BOOL)),
+                            // Performed-only billing: the legacy verified column is kept
+                            // for schema compatibility with historical bills.
+                            'verified' => false,
                         ];
                     })
                     ->values();
@@ -60,7 +61,6 @@ class BillingService
                 }
 
                 $tests = Test::query()->whereIn('id', $rows->pluck('test_id'))->get()->keyBy('id');
-                $rule = $this->settings->company()->billing_rule ?: 'performed';
 
                 $prepared = [];
                 $sort = 0;
@@ -70,11 +70,7 @@ class BillingService
                         continue;
                     }
 
-                    $isBilled = match ($rule) {
-                        'verified' => $row['verified'],
-                        'either' => $row['performed'] || $row['verified'],
-                        default => $row['performed'],
-                    };
+                    $isBilled = $row['performed'];
 
                     $prepared[] = [
                         'test' => $test,

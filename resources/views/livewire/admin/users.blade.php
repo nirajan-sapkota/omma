@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Administration</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Users &amp; roles</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Users &amp; roles</h2>
             <p class="text-sm text-slate-500">Administrators manage everything. Operators can bill and view permitted transaction history.</p>
         </div>
         <button type="button" wire:click="create" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Add user</button>
@@ -99,7 +99,7 @@
             <form wire:submit="save">
                 <div class="flex items-start justify-between">
                     <div>
-                        <h3 class="text-lg font-black text-slate-900">{{ $editingId ? 'Edit user' : 'Add user' }}</h3>
+                        <h3 class="text-lg font-semibold text-slate-900">{{ $editingId ? 'Edit user' : 'Add user' }}</h3>
                         <p class="text-sm text-slate-500">Passwords are hashed. Leave blank when editing to keep the current password.</p>
                     </div>
                     <button type="button" class="rounded p-1 text-slate-400 hover:bg-slate-100" wire:click="cancelForm"><x-icon name="x" class="h-5 w-5" /></button>

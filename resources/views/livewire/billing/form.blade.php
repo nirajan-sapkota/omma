@@ -19,12 +19,12 @@
             x-init="init()"
         >
             <div class="card overflow-hidden">
-                <div class="bg-gradient-to-br from-emerald-600 to-brand-700 p-8 text-center text-white">
-                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/20">
+                <div class="border-b border-black/[0.07] bg-white/40 p-8 text-center">
+                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-[#32d74b] to-[#1d9e46] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_8px_20px_rgb(20_140_60/0.35)]">
                         <x-icon name="check" class="h-8 w-8" />
                     </div>
-                    <h2 class="mt-4 text-2xl font-black">Bill generated successfully</h2>
-                    <p class="mt-1 text-sm text-emerald-100">Invoice {{ $createdBill['invoice'] }} &middot; {{ $createdBill['currency'] }} {{ number_format($createdBill['total'], 2) }}</p>
+                    <h2 class="mt-4 text-2xl font-semibold tracking-tight text-[#1d1d1f]">Bill generated successfully</h2>
+                    <p class="mt-1 text-sm text-[#6e6e73]">Invoice {{ $createdBill['invoice'] }} &middot; {{ $createdBill['currency'] }} {{ number_format($createdBill['total'], 2) }}</p>
                 </div>
 
                 <div class="space-y-5 p-6">
@@ -144,7 +144,7 @@
                         <div>
                             <h2 class="card-title">Select tests</h2>
                             <p class="text-xs text-slate-500">
-                                Tick <strong class="text-brand-700">Performed</strong> to bill the test. Tick <strong class="text-emerald-700">Verified</strong> when the report is checked.
+                                Tick <strong class="text-brand-700">Performed</strong> to bill the test.
                             </p>
                         </div>
                         <span class="badge-blue">Step 2</span>
@@ -174,17 +174,7 @@
 
                         <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-500">
                             <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-brand-600"></span> Performed</span>
-                            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-600"></span> Verified</span>
-                            <span class="font-semibold text-slate-600">
-                                Billing rule:
-                                @if ($this->billingRule() === 'verified')
-                                    verified tests are billed
-                                @elseif ($this->billingRule() === 'either')
-                                    performed or verified tests are billed
-                                @else
-                                    performed tests are billed
-                                @endif
-                            </span>
+                            <span class="font-semibold text-slate-600">performed tests are billed</span>
                         </div>
                     </div>
 
@@ -197,16 +187,14 @@
                                     <th class="px-4 py-2.5 font-bold">Laboratory test</th>
                                     <th class="w-24 px-2 py-2.5 text-right font-bold">Price</th>
                                     <th class="w-28 px-2 py-2.5 text-center font-bold text-brand-700">Performed</th>
-                                    <th class="w-24 px-2 py-2.5 text-center font-bold text-emerald-700">Verified</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($this->tests as $test)
                                     @php
                                         $isPerformed = in_array($test->id, array_map('intval', $performed), true);
-                                        $isVerified = in_array($test->id, array_map('intval', $verified), true);
                                     @endphp
-                                    <tr wire:key="test-row-{{ $test->id }}" class="border-b border-slate-100 transition {{ $isPerformed ? 'bg-brand-50/60' : ($isVerified ? 'bg-emerald-50/40' : 'hover:bg-slate-50') }}">
+                                    <tr wire:key="test-row-{{ $test->id }}" class="border-b border-slate-100 transition {{ $isPerformed ? 'bg-brand-50/60' : 'hover:bg-slate-50' }}">
                                         <td class="px-4 py-2.5">
                                             <div class="flex items-center gap-2">
                                                 <div class="min-w-0">
@@ -224,15 +212,10 @@
                                                 <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="{{ $test->id }}" aria-label="Performed: {{ $test->name }}">
                                             </label>
                                         </td>
-                                        <td class="px-2 py-2.5 text-center">
-                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
-                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="{{ $test->id }}" aria-label="Verified: {{ $test->name }}">
-                                            </label>
-                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="px-4 py-12 text-center">
+                                        <td colspan="3" class="px-4 py-12 text-center">
                                             <div class="mx-auto flex max-w-sm flex-col items-center">
                                                 <div class="rounded-full bg-slate-100 p-3 text-slate-400"><x-icon name="beaker" class="h-7 w-7" /></div>
                                                 <p class="mt-3 font-semibold text-slate-700">No tests found</p>
@@ -262,14 +245,14 @@
             <aside class="min-w-0">
                 <div class="sticky top-20 space-y-4">
                     <div class="card overflow-hidden">
-                        <div class="flex items-center justify-between bg-ink-900 px-5 py-4 text-white">
+                        <div class="flex items-center justify-between border-b border-black/[0.08] bg-white/50 px-5 py-3.5">
                             <div>
-                                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Bill summary</h2>
-                                <p class="text-xs text-slate-400">Updates automatically</p>
+                                <h2 class="text-[13px] font-semibold tracking-tight text-[#1d1d1f]">Bill summary</h2>
+                                <p class="text-[11.5px] text-[#86868b]">Updates automatically</p>
                             </div>
                             <div class="text-right">
-                                <p class="text-2xl font-black leading-none">{{ $this->billableCount }}</p>
-                                <p class="text-[10px] uppercase tracking-wider text-slate-400">Billed tests</p>
+                                <p class="text-[22px] font-semibold leading-none tracking-tight text-[#1d1d1f]">{{ $this->billableCount }}</p>
+                                <p class="mt-1 text-[10.5px] font-medium uppercase tracking-wide text-[#86868b]">Billed tests</p>
                             </div>
                         </div>
 
@@ -280,7 +263,6 @@
                                         <p class="truncate text-sm font-semibold {{ $line['is_billed'] ? 'text-slate-800' : 'text-slate-400' }}">{{ $line['name'] }}</p>
                                         <div class="mt-1 flex flex-wrap gap-1">
                                             @if ($line['performed'])<span class="badge bg-brand-100 text-brand-800">Performed</span>@endif
-                                            @if ($line['verified'])<span class="badge bg-emerald-100 text-emerald-800">Verified</span>@endif
                                             @if (! $line['is_billed'])<span class="badge bg-amber-100 text-amber-800">Not billed</span>@endif
                                         </div>
                                     </div>
@@ -325,9 +307,9 @@
                             <div class="flex items-end justify-between border-t border-dashed border-slate-300 pt-3">
                                 <div>
                                     <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Grand total</p>
-                                    <p class="mt-0.5 text-[11px] text-slate-400">{{ $this->performedCount }} performed &middot; {{ $this->verifiedCount }} verified</p>
+                                    <p class="mt-0.5 text-[11px] text-slate-400">{{ $this->performedCount }} performed</p>
                                 </div>
-                                <p class="text-3xl font-black tracking-tight text-brand-800">{{ $currency }} {{ number_format($this->grandTotal, 2) }}</p>
+                                <p class="text-3xl font-semibold tracking-tight text-brand-800">{{ $currency }} {{ number_format($this->grandTotal, 2) }}</p>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2">
@@ -381,8 +363,8 @@
                     </div>
 
                     <div class="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-[11px] leading-relaxed text-slate-500">
-                        <p class="font-bold text-slate-600">Two-tick workflow</p>
-                        <p class="mt-1">Only <strong>Performed</strong> ticks add money to the bill (rule: {{ $this->billingRule() }}). Verified is a separate quality status and never charges twice.</p>
+                        <p class="font-bold text-slate-600">Performed-only billing</p>
+                        <p class="mt-1">Only <strong>Performed</strong> ticks add money to the bill.</p>
                     </div>
                 </div>
             </aside>

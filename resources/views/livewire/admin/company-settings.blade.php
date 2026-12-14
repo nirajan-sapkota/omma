@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Configuration</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Company &amp; receipt settings</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Company &amp; receipt settings</h2>
             <p class="text-sm text-slate-500">These details appear on thermal receipts, reports and the app header.</p>
         </div>
         <button type="submit" form="company-form" class="btn-primary" wire:loading.attr="disabled">
@@ -84,17 +84,6 @@
                         <label class="label" for="receipt_footer">Receipt footer message</label>
                         <textarea id="receipt_footer" rows="2" class="input" wire:model="receipt_footer" placeholder="Thank you for choosing our laboratory."></textarea>
                     </div>
-                    <div class="sm:col-span-2">
-                        <label class="label" for="billing_rule">Billing rule (two-tick workflow)</label>
-                        <select id="billing_rule" class="select" wire:model="billing_rule">
-                            <option value="performed">Bill on "Performed" tick (recommended)</option>
-                            <option value="verified">Bill on "Verified" tick only</option>
-                            <option value="either">Bill when either tick is selected</option>
-                        </select>
-                        <p class="mt-1 text-[11px] text-slate-500">
-                            Verification never charges a test twice. With the recommended rule, only the Performed checkbox adds money to the bill.
-                        </p>
-                    </div>
                 </div>
             </div>
 
@@ -146,7 +135,7 @@
                             @if ($logoPath && ! $removeLogo)
                                 <img src="{{ route('company.logo') }}?v={{ md5($logoPath) }}" alt="" class="mx-auto mb-2 h-12 max-w-[120px] object-contain">
                             @endif
-                            <p class="text-base font-black uppercase">{{ $name ?: 'Laboratory name' }}</p>
+                            <p class="text-base font-semibold uppercase">{{ $name ?: 'Laboratory name' }}</p>
                             @if ($receipt_header)<p class="mt-1 text-[10px]">{{ $receipt_header }}</p>@endif
                             @if ($address)<p class="mt-1 text-[10px]">{{ $address }}</p>@endif
                             <p class="text-[10px]">{{ collect([$phone, $email])->filter()->implode(' | ') }}</p>
@@ -162,7 +151,7 @@
                         <div class="font-bold">Blood Sugar</div>
                         <div class="flex justify-between pl-2"><span>P:Y V:N</span><span>{{ $currency_symbol }} 150.00</span></div>
                         <div class="my-2 border-t border-dashed border-slate-400"></div>
-                        <div class="flex justify-between font-black text-sm"><span>{{ $currency_symbol }} TOTAL</span><span>650.00</span></div>
+                        <div class="flex justify-between font-semibold text-sm"><span>{{ $currency_symbol }} TOTAL</span><span>650.00</span></div>
                         <div class="mt-3 text-center text-[10px]">{{ $receipt_footer ?: 'Thank you for choosing our laboratory.' }}</div>
                     </div>
                 </div>

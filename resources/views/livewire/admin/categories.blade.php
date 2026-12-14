@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Administration</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Test categories</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Test categories</h2>
             <p class="text-sm text-slate-500">Group tests for faster searching and tidier receipts.</p>
         </div>
         <div class="flex gap-2">
@@ -69,7 +69,7 @@
         <div class="modal-panel max-w-md" role="dialog" aria-modal="true">
             <form wire:submit="save">
                 <div class="flex items-start justify-between">
-                    <h3 class="text-lg font-black text-slate-900">{{ $editingId ? 'Edit category' : 'Add category' }}</h3>
+                    <h3 class="text-lg font-semibold text-slate-900">{{ $editingId ? 'Edit category' : 'Add category' }}</h3>
                     <button type="button" class="rounded p-1 text-slate-400 hover:bg-slate-100" wire:click="cancelForm"><x-icon name="x" class="h-5 w-5" /></button>
                 </div>
                 <div class="mt-5 space-y-4">

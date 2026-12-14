@@ -36,9 +36,6 @@ class Form extends Component
     /** @var array<int, int|string> */
     public array $performed = [];
 
-    /** @var array<int, int|string> */
-    public array $verified = [];
-
     public string $discount_type = 'none';
 
     public $discount_value = 0;
@@ -116,7 +113,7 @@ class Form extends Component
     #[Computed]
     public function selectedIds(): array
     {
-        return array_values(array_unique(array_map('intval', array_merge($this->performed, $this->verified))));
+        return array_values(array_unique(array_map('intval', $this->performed)));
     }
 
     #[Computed]
@@ -126,21 +123,13 @@ class Form extends Component
             return [];
         }
 
-        $rule = $this->billingRule();
-
         return Test::query()
             ->with('category')
             ->whereIn('id', $this->selectedIds)
             ->ordered()
             ->get()
-            ->map(function (Test $test) use ($rule) {
+            ->map(function (Test $test) {
                 $isPerformed = in_array($test->id, array_map('intval', $this->performed), true);
-                $isVerified = in_array($test->id, array_map('intval', $this->verified), true);
-                $isBilled = match ($rule) {
-                    'verified' => $isVerified,
-                    'either' => $isPerformed || $isVerified,
-                    default => $isPerformed,
-                };
 
                 return [
                     'id' => $test->id,
@@ -149,8 +138,7 @@ class Form extends Component
                     'category' => $test->category?->name,
                     'price' => (float) $test->price,
                     'performed' => $isPerformed,
-                    'verified' => $isVerified,
-                    'is_billed' => $isBilled,
+                    'is_billed' => $isPerformed,
                 ];
             })
             ->all();
@@ -192,17 +180,6 @@ class Form extends Component
         return collect($this->selectedLines)->where('performed', true)->count();
     }
 
-    #[Computed]
-    public function verifiedCount(): int
-    {
-        return collect($this->selectedLines)->where('verified', true)->count();
-    }
-
-    public function billingRule(): string
-    {
-        return app(SettingsService::class)->company()->billing_rule ?: 'performed';
-    }
-
     public function updatedDiscountType(): void
     {
         if ($this->discount_type === 'none') {
@@ -224,23 +201,14 @@ class Form extends Component
             : array_values(array_unique([...$this->performed, $testId]));
     }
 
-    public function toggleVerified(int $testId): void
-    {
-        $this->verified = in_array($testId, array_map('intval', $this->verified), true)
-            ? array_values(array_filter($this->verified, fn ($id) => (int) $id !== $testId))
-            : array_values(array_unique([...$this->verified, $testId]));
-    }
-
     public function removeTest(int $testId): void
     {
         $this->performed = array_values(array_filter($this->performed, fn ($id) => (int) $id !== $testId));
-        $this->verified = array_values(array_filter($this->verified, fn ($id) => (int) $id !== $testId));
     }
 
     public function clearSelection(): void
     {
         $this->performed = [];
-        $this->verified = [];
     }
 
     public function selectFirstFiltered(): void
@@ -294,7 +262,6 @@ class Form extends Component
         $items = collect($this->selectedIds)->map(fn (int $id) => [
             'test_id' => $id,
             'performed' => in_array($id, array_map('intval', $this->performed), true),
-            'verified' => in_array($id, array_map('intval', $this->verified), true),
         ])->all();
 
         try {
@@ -340,7 +307,7 @@ class Form extends Component
             'view_url' => route('bills.show', $bill),
         ];
 
-        $this->reset(['patient_name', 'patient_phone', 'patient_address', 'patient_age', 'patient_sex', 'performed', 'verified', 'discount_type', 'discount_value', 'notes', 'paid_amount', 'payment_reference']);
+        $this->reset(['patient_name', 'patient_phone', 'patient_address', 'patient_age', 'patient_sex', 'performed', 'discount_type', 'discount_value', 'notes', 'paid_amount', 'payment_reference']);
         $this->date = Carbon::today()->toDateString();
         $this->dispatch('focus-patient');
     }

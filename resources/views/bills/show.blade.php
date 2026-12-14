@@ -22,7 +22,7 @@
                 <a href="{{ route('bills.index') }}" class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-brand-700">
                     <x-icon name="arrow-left" class="h-3.5 w-3.5" /> Back to transactions
                 </a>
-                <h2 class="mt-2 flex items-center gap-3 text-2xl font-black tracking-tight text-slate-900">
+                <h2 class="mt-2 flex items-center gap-3 text-2xl font-semibold tracking-tight text-slate-900">
                     {{ $bill->invoice_number }}
                     @if ($bill->isVoided())
                         <span class="badge-red">Cancelled</span>
@@ -87,7 +87,6 @@
                                 <th>Test</th>
                                 <th class="text-right">Price</th>
                                 <th class="text-center">Performed</th>
-                                <th class="text-center">Verified</th>
                                 <th class="text-center">Billed</th>
                                 <th class="text-right">Line total</th>
                             </tr>
@@ -102,9 +101,6 @@
                                     <td class="text-right">{{ $money($item->unit_price) }}</td>
                                     <td class="text-center">
                                         @if ($item->performed)<span class="text-emerald-600">✓</span>@else<span class="text-slate-300">—</span>@endif
-                                    </td>
-                                    <td class="text-center">
-                                        @if ($item->verified)<span class="text-emerald-600">✓</span>@else<span class="text-slate-300">—</span>@endif
                                     </td>
                                     <td class="text-center">
                                         @if ($item->is_billed)<span class="badge-green">Yes</span>@else<span class="badge-slate">No</span>@endif
@@ -126,7 +122,7 @@
                         @endif
                         <div class="flex items-end justify-between border-t border-dashed border-slate-300 pt-2">
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Grand total</span>
-                            <span class="text-2xl font-black text-brand-800">{{ $money($bill->grand_total) }}</span>
+                            <span class="text-2xl font-semibold text-brand-800">{{ $money($bill->grand_total) }}</span>
                         </div>
                     </div>
                 </div>
@@ -162,9 +158,8 @@
 
                 <div class="card p-5">
                     <h4 class="text-sm font-bold text-slate-800">Status counts</h4>
-                    <div class="mt-3 grid grid-cols-2 gap-2 text-center">
-                        <div class="rounded-lg bg-brand-50 p-3"><p class="text-2xl font-black text-brand-800">{{ $bill->performed_count }}</p><p class="text-[10px] font-bold uppercase tracking-wider text-brand-700">Performed</p></div>
-                        <div class="rounded-lg bg-emerald-50 p-3"><p class="text-2xl font-black text-emerald-800">{{ $bill->verified_count }}</p><p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Verified</p></div>
+                    <div class="mt-3 text-center">
+                        <div class="rounded-lg bg-brand-50 p-3"><p class="text-2xl font-semibold text-brand-800">{{ $bill->performed_count }}</p><p class="text-[10px] font-bold uppercase tracking-wider text-brand-700">Performed</p></div>
                     </div>
                     @if (auth()->user()->isAdmin() && ! $bill->isVoided())
                         <a href="{{ route('bills.index', ['q' => $bill->invoice_number]) }}" class="btn-ghost mt-3 w-full text-xs text-rose-600">Cancel this bill from the transactions list</a>

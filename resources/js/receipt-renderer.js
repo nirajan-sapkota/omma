@@ -310,7 +310,7 @@ export async function renderReceiptCanvas(data, options = {}) {
         const name = item.is_billed ? item.name : `${item.name} (not billed)`;
         pushLeft(name, { px: 22, weight: '700' });
         pushLeft(
-            `${item.code || 'LAB'} · Performed: ${item.performed ? 'Yes' : 'No'} · Verified: ${item.verified ? 'Yes' : 'No'}`,
+            `${item.code || 'LAB'} · Performed: ${item.performed ? 'Yes' : 'No'}`,
             { px: 17, color: '#333' }
         );
         pushRow('', item.price, { px: 19, valueColor: item.is_billed ? '#111' : '#555', gapAfter: mm(1.2) });
@@ -346,7 +346,6 @@ export async function renderReceiptCanvas(data, options = {}) {
     pushRow('Payment:', bill.payment || '');
     pushRow('Tests billed:', String(bill.billed_count ?? 0));
     pushRow('Performed:', String(bill.performed_count ?? 0));
-    pushRow('Verified:', String(bill.verified_count ?? 0));
 
     pushSeparator();
 

@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Analytics</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">{{ $report['title'] }}</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ $report['title'] }}</h2>
             <p class="text-sm text-slate-500">{{ \Illuminate\Support\Carbon::parse($report['from'])->format('d M Y') }} &ndash; {{ \Illuminate\Support\Carbon::parse($report['to'])->format('d M Y') }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -32,11 +32,13 @@
             @if ($type === 'patients')
                 <input type="search" class="input" wire:model.live.debounce.300ms="search" placeholder="Patient name, phone or invoice...">
             @else
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick:</span>
-                    @foreach (['today' => 'Today', 'yesterday' => 'Yesterday', 'week' => 'This week', 'month' => 'This month', 'last_month' => 'Last month', 'year' => 'This year'] as $range => $label)
-                        <button type="button" wire:click="setRange('{{ $range }}')" class="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800">{{ $label }}</button>
-                    @endforeach
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wide text-[#86868b]">Quick:</span>
+                    <div class="segmented">
+                        @foreach (['today' => 'Today', 'yesterday' => 'Yesterday', 'week' => 'This week', 'month' => 'This month', 'last_month' => 'Last month', 'year' => 'This year'] as $range => $label)
+                            <button type="button" wire:click="setRange('{{ $range }}')" class="segmented-item">{{ $label }}</button>
+                        @endforeach
+                    </div>
                 </div>
             @endif
             <button type="button" class="btn-primary" wire:click="apply">
@@ -51,19 +53,19 @@
         <div class="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
             <div class="rounded-xl bg-slate-50 p-4">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Bills</p>
-                <p class="mt-1 text-2xl font-black text-slate-900">{{ number_format($summary['bills'] ?? 0) }}</p>
+                <p class="mt-1 text-2xl font-semibold text-slate-900">{{ number_format($summary['bills'] ?? 0) }}</p>
             </div>
             <div class="rounded-xl bg-slate-50 p-4">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Patients</p>
-                <p class="mt-1 text-2xl font-black text-slate-900">{{ number_format($summary['patients'] ?? 0) }}</p>
+                <p class="mt-1 text-2xl font-semibold text-slate-900">{{ number_format($summary['patients'] ?? 0) }}</p>
             </div>
             <div class="rounded-xl bg-slate-50 p-4">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tests billed</p>
-                <p class="mt-1 text-2xl font-black text-slate-900">{{ number_format($summary['tests'] ?? 0) }}</p>
+                <p class="mt-1 text-2xl font-semibold text-slate-900">{{ number_format($summary['tests'] ?? 0) }}</p>
             </div>
-            <div class="rounded-xl bg-brand-700 p-4 text-white">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-brand-100">Revenue</p>
-                <p class="mt-1 text-2xl font-black">{{ $currency }} {{ number_format($summary['revenue'] ?? 0, 2) }}</p>
+            <div class="rounded-[12px] bg-gradient-to-b from-[#1a8cff] to-[#0071e3] p-4 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_6px_16px_rgb(0_90_180/0.25)]">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-white/80">Revenue</p>
+                <p class="mt-1 text-2xl font-semibold">{{ $currency }} {{ number_format($summary['revenue'] ?? 0, 2) }}</p>
             </div>
         </div>
 

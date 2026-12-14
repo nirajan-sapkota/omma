@@ -29,11 +29,14 @@
             gap: 8px;
             justify-content: center;
             padding: 10px;
-            background: #0b1f26;
+            background: rgba(250, 250, 252, .82);
+            border-bottom: 1px solid rgba(0, 0, 0, .08);
+            backdrop-filter: blur(20px) saturate(170%);
+            -webkit-backdrop-filter: blur(20px) saturate(170%);
         }
         .toolbar button, .toolbar a {
-            border: 0;
-            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, .12);
+            border-radius: 8px;
             padding: 8px 14px;
             font: inherit;
             font-size: 12px;
@@ -44,8 +47,8 @@
             align-items: center;
             gap: 6px;
         }
-        .btn-print { background: #0f766e; color: #fff; }
-        .btn-close { background: #e2e8f0; color: #0f172a; }
+        .btn-print { background: linear-gradient(180deg, #1a8cff, #0071e3); border-color: rgba(0, 40, 90, .18); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 60, 120, .22); }
+        .btn-close { background: linear-gradient(180deg, #fff, #f4f4f7); color: #1d1d1f; box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, .07); }
         .receipt-wrap { padding: 18px 8px 40px; display: flex; justify-content: center; }
         .receipt {
             width: {{ $paperWidth === 58 ? '54mm' : '76mm' }};
@@ -143,7 +146,7 @@
                             <td class="name" colspan="2">
                                 <strong>{{ $item->test_name }}</strong>@if (! $item->is_billed) <span class="small">(not billed)</span>@endif
                                 <div class="status">
-                                    {{ $item->test_code ?: 'LAB' }} &middot; Performed: {{ $item->performed ? 'Yes' : 'No' }} &middot; Verified: {{ $item->verified ? 'Yes' : 'No' }}
+                                    {{ $item->test_code ?: 'LAB' }} &middot; Performed: {{ $item->performed ? 'Yes' : 'No' }}
                                 </div>
                             </td>
                         </tr>
@@ -172,7 +175,6 @@
             <div class="row"><span class="label">Payment:</span><span class="value">{{ strtoupper($bill->payment_method) }} / {{ strtoupper($bill->payment_status) }}</span></div>
             <div class="row"><span class="label">Tests billed:</span><span class="value">{{ $bill->items->where('is_billed', true)->count() }}</span></div>
             <div class="row"><span class="label">Performed:</span><span class="value">{{ $bill->items->where('performed', true)->count() }}</span></div>
-            <div class="row"><span class="label">Verified:</span><span class="value">{{ $bill->items->where('verified', true)->count() }}</span></div>
 
             <div class="hr"></div>
 

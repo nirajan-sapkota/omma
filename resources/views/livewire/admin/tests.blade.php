@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Administration</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Tests &amp; pricing</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Tests &amp; pricing</h2>
             <p class="text-sm text-slate-500">All billing prices come from this list. Older bills keep their price snapshot forever.</p>
         </div>
         <div class="flex gap-2">
@@ -114,7 +114,7 @@
             <form wire:submit="save">
                 <div class="flex items-start justify-between">
                     <div>
-                        <h3 class="text-lg font-black text-slate-900">{{ $editingId ? 'Edit test' : 'Add laboratory test' }}</h3>
+                        <h3 class="text-lg font-semibold text-slate-900">{{ $editingId ? 'Edit test' : 'Add laboratory test' }}</h3>
                         <p class="text-sm text-slate-500">Prices are snapshotted on every bill, so edits never alter old receipts.</p>
                     </div>
                     <button type="button" class="rounded p-1 text-slate-400 hover:bg-slate-100" wire:click="cancelForm"><x-icon name="x" class="h-5 w-5" /></button>

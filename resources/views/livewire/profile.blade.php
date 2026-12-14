@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-4xl space-y-5">
     <div>
         <p class="text-sm font-semibold text-brand-700">Account</p>
-        <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">My profile</h2>
+        <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">My profile</h2>
         <p class="text-sm text-slate-500">Update your contact details or change your password.</p>
     </div>
 

@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Configuration</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Email &amp; SMTP</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Email &amp; SMTP</h2>
             <p class="text-sm text-slate-500">On logout, an Excel audit workbook is generated and emailed to the recipients below.</p>
         </div>
         <button type="submit" form="email-form" class="btn-primary">

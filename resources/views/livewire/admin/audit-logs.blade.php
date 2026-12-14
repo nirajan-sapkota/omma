@@ -1,7 +1,7 @@
 <div class="space-y-5">
     <div>
         <p class="text-sm font-semibold text-brand-700">Security</p>
-        <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Audit logs</h2>
+        <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Audit logs</h2>
         <p class="text-sm text-slate-500">Every price change, bill cancellation, reprint, settings update and login is recorded here.</p>
     </div>
 

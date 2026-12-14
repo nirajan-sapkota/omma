@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <p class="text-sm font-semibold text-brand-700">Welcome back, {{ auth()->user()->name }}</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Today at a glance</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Today at a glance</h2>
             <p class="text-sm text-slate-500">{{ now()->format('l, d F Y') }} &middot; {{ $company->name }}</p>
         </div>
         <div class="flex gap-2">
@@ -23,7 +23,7 @@
     </div>
 
     @if ($activeTests === 0)
-        <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+        <div class="rounded-[12px] border border-[#ff9f0a]/40 bg-[#ff9f0a]/[0.12] px-5 py-4 text-sm text-[#8a5200] backdrop-blur-xl">
             <div class="flex items-start gap-3">
                 <x-icon name="warning" class="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
@@ -39,7 +39,7 @@
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="stat-card">
-            <div class="rounded-xl bg-brand-50 p-3 text-brand-700"><x-icon name="beaker" class="h-6 w-6" /></div>
+            <div class="rounded-[10px] bg-gradient-to-b from-[#5ac8fa] to-[#0071e3] p-3 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_4px_10px_rgb(0_90_180/0.30)]"><x-icon name="beaker" class="h-6 w-6" /></div>
             <div>
                 <p class="stat-label">Tests performed today</p>
                 <p class="stat-value">{{ number_format($stats['tests']) }}</p>
@@ -47,7 +47,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="rounded-xl bg-sky-50 p-3 text-sky-700"><x-icon name="users" class="h-6 w-6" /></div>
+            <div class="rounded-[10px] bg-gradient-to-b from-[#bf5af2] to-[#8944e8] p-3 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_4px_10px_rgb(120_50_200/0.30)]"><x-icon name="users" class="h-6 w-6" /></div>
             <div>
                 <p class="stat-label">Patients served today</p>
                 <p class="stat-value">{{ number_format($stats['patients']) }}</p>
@@ -55,7 +55,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="rounded-xl bg-violet-50 p-3 text-violet-700"><x-icon name="receipt" class="h-6 w-6" /></div>
+            <div class="rounded-[10px] bg-gradient-to-b from-[#ff9f0a] to-[#ff6b00] p-3 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_4px_10px_rgb(220_110_0/0.30)]"><x-icon name="receipt" class="h-6 w-6" /></div>
             <div>
                 <p class="stat-label">Bills generated today</p>
                 <p class="stat-value">{{ number_format($stats['bills']) }}</p>
@@ -63,7 +63,7 @@
             </div>
         </div>
         <div class="stat-card">
-            <div class="rounded-xl bg-emerald-50 p-3 text-emerald-700"><x-icon name="cash" class="h-6 w-6" /></div>
+            <div class="rounded-[10px] bg-gradient-to-b from-[#32d74b] to-[#1d9e46] p-3 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_4px_10px_rgb(20_140_60/0.30)]"><x-icon name="cash" class="h-6 w-6" /></div>
             <div>
                 <p class="stat-label">Revenue collected today</p>
                 <p class="stat-value">{{ $currency }} {{ number_format($stats['revenue'], 2) }}</p>
@@ -87,7 +87,7 @@
                         <div class="group flex flex-1 flex-col items-center gap-2">
                             <div class="relative flex w-full flex-1 items-end">
                                 <div
-                                    class="w-full rounded-t-lg bg-gradient-to-t from-brand-700 to-brand-500 transition-all group-hover:from-brand-800 group-hover:to-brand-600"
+                                    class="w-full rounded-t-[6px] bg-[#0071e3] shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-all group-hover:bg-[#0091ff]"
                                     style="height: {{ max(4, round(($day['total'] / $maxBar) * 100)) }}%"
                                     title="{{ $day['date'] }}: {{ $currency }} {{ number_format($day['total'], 2) }}"
                                 ></div>
@@ -107,24 +107,24 @@
                 <h3 class="card-title">Quick access</h3>
             </div>
             <div class="grid gap-2 p-4">
-                <a href="{{ route('billing') }}" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50">
-                    <span class="rounded-lg bg-brand-100 p-2 text-brand-700"><x-icon name="plus" class="h-5 w-5" /></span>
+                <a href="{{ route('billing') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                    <span class="rounded-[9px] bg-gradient-to-b from-[#5ac8fa] to-[#0071e3] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="plus" class="h-5 w-5" /></span>
                     <span><span class="block text-sm font-bold text-slate-800">Create new bill</span><span class="text-xs text-slate-500">Patient + tests in one screen</span></span>
                     <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                 </a>
-                <a href="{{ route('bills.index') }}" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50">
-                    <span class="rounded-lg bg-sky-100 p-2 text-sky-700"><x-icon name="receipt" class="h-5 w-5" /></span>
+                <a href="{{ route('bills.index') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                    <span class="rounded-[9px] bg-gradient-to-b from-[#ff9f0a] to-[#ff6b00] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="receipt" class="h-5 w-5" /></span>
                     <span><span class="block text-sm font-bold text-slate-800">Find a bill</span><span class="text-xs text-slate-500">Search, reprint, void</span></span>
                     <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                 </a>
                 @if (auth()->user()->isAdmin())
-                    <a href="{{ route('admin.tests') }}" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50">
-                        <span class="rounded-lg bg-violet-100 p-2 text-violet-700"><x-icon name="beaker" class="h-5 w-5" /></span>
+                    <a href="{{ route('admin.tests') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                        <span class="rounded-[9px] bg-gradient-to-b from-[#bf5af2] to-[#8944e8] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="beaker" class="h-5 w-5" /></span>
                         <span><span class="block text-sm font-bold text-slate-800">Manage tests &amp; prices</span><span class="text-xs text-slate-500">Add, reorder, deactivate</span></span>
                         <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                     </a>
-                    <a href="{{ route('admin.printer') }}" class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50">
-                        <span class="rounded-lg bg-amber-100 p-2 text-amber-700"><x-icon name="printer" class="h-5 w-5" /></span>
+                    <a href="{{ route('admin.printer') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                        <span class="rounded-[9px] bg-gradient-to-b from-[#ffd60a] to-[#ff9f0a] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="printer" class="h-5 w-5" /></span>
                         <span><span class="block text-sm font-bold text-slate-800">Printer &amp; settings</span><span class="text-xs text-slate-500">Test print, paper, encoding</span></span>
                         <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                     </a>

@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="text-sm font-semibold text-brand-700">Configuration</p>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Thermal POS printer</h2>
+            <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Thermal POS printer</h2>
             <p class="text-sm text-slate-500">Choose the printer bills go to once, then pair it here. Receipts print with the same layout as the browser receipt page.</p>
         </div>
         <div class="flex gap-2">
