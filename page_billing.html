@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="3segfpilwC8YYJF2AyQPVmXiTNDoeXKFHgA8wgnG">
+    <title>New Bill</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+    <link rel="preload" as="style" href="http://127.0.0.1:8000/build/assets/app-CxgVsihD.css" /><link rel="modulepreload" as="script" href="http://127.0.0.1:8000/build/assets/app-DlcwV3H2.js" /><link rel="stylesheet" href="http://127.0.0.1:8000/build/assets/app-CxgVsihD.css" data-navigate-track="reload" /><script type="module" src="http://127.0.0.1:8000/build/assets/app-DlcwV3H2.js" data-navigate-track="reload"></script>    <!-- Livewire Styles --><style >[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+<script id="browser-logger-active">
+(function() {
+    const ENDPOINT = 'http://127.0.0.1:8000/_boost/browser-logs';
+    const logQueue = [];
+    let flushTimeout = null;
+    const captureTypes = ["error","warning","info","log","debug","table"];
+
+    console.log('🔍 Browser logger active (MCP server detected). Posting to: ' + ENDPOINT);
+
+    // Store original console methods
+    const originalConsole = {
+        log: console.log,
+        debug: console.debug,
+        info: console.info,
+        error: console.error,
+        warn: console.warn,
+        table: console.table
+    };
+
+    // Walk own enumerable keys so JSON.stringify cannot auto-invoke a proxy fake toJSON (e.g. Livewire's `$wire`) and fire a real request.
+    function toSafeValue(value, seen) {
+        if (value === null || typeof value !== 'object') {
+            return value;
+        }
+        if (value instanceof Error) {
+            return { name: value.name, message: value.message, stack: value.stack };
+        }
+        // Date has no own enumerable keys, so the walk below would collapse it to {}.
+        if (value instanceof Date) {
+            return value.toISOString();
+        }
+        if (seen.has(value)) {
+            return '[Circular]';
+        }
+        seen.add(value);
+        if (Array.isArray(value)) {
+            return value.map((item) => toSafeValue(item, seen));
+        }
+        const plain = {};
+        for (const key of Object.keys(value)) {
+            if (key === 'toJSON') continue;
+            try {
+                plain[key] = toSafeValue(value[key], seen);
+            } catch (e) {
+                plain[key] = '[Unreadable]';
+            }
+        }
+        return plain;
+    }
+
+    // Helper to safely stringify values
+    function safeStringify(obj) {
+        return JSON.stringify(toSafeValue(obj, new WeakSet()));
+    }
+
+    // Normalize log type for consistency (e.g., 'warn' to 'warning')
+    function normalizeType(type) {
+        return type === 'warn' ? 'warning' : type;
+    }
+
+    // Determine if a log type should be captured based on configured levels
+    function shouldCapture(type) {
+        return captureTypes.includes(normalizeType(type));
+    }
+
+    // Batch and send logs
+    function flushLogs() {
+        if (logQueue.length === 0) return;
+
+        const batch = logQueue.splice(0, logQueue.length);
+
+        fetch(ENDPOINT, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ logs: batch })
+        }).catch(err => {
+            // Silently fail to avoid infinite loops
+            originalConsole.error('Failed to send logs:', err);
+        });
+    }
+
+    // Debounced flush (100ms)
+    function scheduleFlush() {
+        if (flushTimeout) clearTimeout(flushTimeout);
+        flushTimeout = setTimeout(flushLogs, 100);
+    }
+
+    // Intercept console methods
+    ['log', 'debug', 'info', 'error', 'warn', 'table'].forEach(method => {
+        console[method] = function(...args) {
+            // Call original method
+            originalConsole[method].apply(console, args);
+
+            // Capture log data
+            try {
+                if (!shouldCapture(method)) {
+                    return;
+                }
+
+                logQueue.push({
+                    type: method,
+                    timestamp: new Date().toISOString(),
+                    data: args.map(arg => {
+                        try {
+                            return typeof arg === 'object' ? JSON.parse(safeStringify(arg)) : arg;
+                        } catch (e) {
+                            return String(arg);
+                        }
+                    }),
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                });
+
+                scheduleFlush();
+            } catch (e) {
+                // Fail silently
+            }
+        };
+    });
+
+    // Global error handlers for uncaught errors
+    const originalOnError = window.onerror;
+    window.onerror = function boostErrorHandler(errorMsg, url, lineNumber, colNumber, error) {
+        try {
+            if (shouldCapture('error')) {
+                logQueue.push({
+                    type: 'uncaught_error',
+                    timestamp: new Date().toISOString(),
+                    data: [{
+                        message: errorMsg,
+                        filename: url,
+                        lineno: lineNumber,
+                        colno: colNumber,
+                        error: error ? {
+                            name: error.name,
+                            message: error.message,
+                            stack: error.stack
+                        } : null
+                    }],
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                });
+
+                scheduleFlush();
+            }
+
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Call original handler if it exists
+        if (originalOnError && typeof originalOnError === 'function') {
+            return originalOnError(errorMsg, url, lineNumber, colNumber, error);
+        }
+
+        // Let the error continue to propagate
+        return false;
+    }
+    window.addEventListener('error', (event) => {
+        try {
+            if (!shouldCapture('error')) {
+                return false;
+            }
+
+            logQueue.push({
+                type: 'window_error',
+                timestamp: new Date().toISOString(),
+                data: [{
+                    message: event.message,
+                    filename: event.filename,
+                    lineno: event.lineno,
+                    colno: event.colno,
+                    error: event.error ? {
+                        name: event.error.name,
+                        message: event.error.message,
+                        stack: event.error.stack
+                    } : null
+                }],
+                url: window.location.href,
+                userAgent: navigator.userAgent
+            });
+
+            scheduleFlush();
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Let the error continue to propagate
+        return false;
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+        try {
+            if (!shouldCapture('error')) {
+                return false;
+            }
+
+            logQueue.push({
+                type: 'error',
+                timestamp: new Date().toISOString(),
+                data: [{
+                    message: 'Unhandled Promise Rejection',
+                    reason: toSafeValue(event.reason, new WeakSet())
+                }],
+                url: window.location.href,
+                userAgent: navigator.userAgent
+            });
+
+            scheduleFlush();
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Let the rejection continue to propagate
+        return false;
+    });
+
+    // Flush on page unload
+    window.addEventListener('beforeunload', () => {
+        if (logQueue.length > 0) {
+            navigator.sendBeacon(ENDPOINT, JSON.stringify({ logs: logQueue }));
+        }
+    });
+})();
+</script>
+</head>
+<body
+    x-data="{
+        sidebarOpen: false,
+        now: '',
+        tick() {
+            this.now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+    }"
+    x-init="tick(); setInterval(() => tick(), 1000)"
+>
+    <div class="min-h-screen lg:flex">
+        <div x-cloak x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-30 bg-slate-900/60 lg:hidden" x-on:click="sidebarOpen = false"></div>
+
+        <aside
+            x-cloak
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+            class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-ink-900 text-white transition-transform duration-200 lg:static lg:translate-x-0"
+        >
+            <div class="flex items-center gap-3 border-b border-white/10 px-5 py-5">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-lg font-black shadow-lg">L</div>
+                <div class="min-w-0">
+                    <p class="truncate text-sm font-bold leading-tight">City Diagnostic Laboratory</p>
+                    <p class="text-[11px] uppercase tracking-widest text-slate-400">Laboratory POS</p>
+                </div>
+                <button class="ml-auto rounded p-1 text-slate-400 hover:text-white lg:hidden" x-on:click="sidebarOpen = false" aria-label="Close menu">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+                </button>
+            </div>
+
+            <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+                <a href="http://127.0.0.1:8000/billing" class="mb-3 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand-900/40 transition hover:bg-brand-500">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+                    New Bill
+                    <span class="ml-auto rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold">ALT+N</span>
+                </a>
+
+                <p class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Workspace</p>
+                <a href="http://127.0.0.1:8000/dashboard" class="nav-link ">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+            </svg>
+ Dashboard
+                </a>
+                <a href="http://127.0.0.1:8000/billing" class="nav-link nav-link-active">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v6.06a3 3 0 0 1-.3 1.34l-4.54 8.4A2.25 2.25 0 0 0 6.9 22.5h10.2a2.25 2.25 0 0 0 1.99-3.3l-4.54-8.4a3 3 0 0 1-.3-1.34V3M8.25 3h7.5M7.5 15h9" />
+            </svg>
+ Billing Counter
+                </a>
+                <a href="http://127.0.0.1:8000/bills" class="nav-link ">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2.25-13.5H6.75A2.25 2.25 0 0 0 4.5 4.5v16.5l2.625-2.1L9.75 21l2.25-2.1L14.25 21l2.625-2.1L19.5 21V4.5a2.25 2.25 0 0 0-2.25-2.25Z" />
+            </svg>
+ Bills &amp; Transactions
+                </a>
+
+                                    <p class="px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Administration</p>
+                    <a href="http://127.0.0.1:8000/admin/tests" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v6.06a3 3 0 0 1-.3 1.34l-4.54 8.4A2.25 2.25 0 0 0 6.9 22.5h10.2a2.25 2.25 0 0 0 1.99-3.3l-4.54-8.4a3 3 0 0 1-.3-1.34V3M8.25 3h7.5M7.5 15h9" />
+            </svg>
+ Tests &amp; Prices
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/categories" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
+            </svg>
+ Test Categories
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/users" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+            </svg>
+ Users &amp; Roles
+                    </a>
+                    <a href="http://127.0.0.1:8000/reports" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+            </svg>
+ Reports &amp; Analytics
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/audit" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
+            </svg>
+ Audit Logs
+                    </a>
+
+                    <p class="px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Configuration</p>
+                    <a href="http://127.0.0.1:8000/admin/company" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+            </svg>
+ Company &amp; Receipt
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/printer" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+            </svg>
+ Thermal Printer
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/email" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+            </svg>
+ Email &amp; SMTP
+                    </a>
+                            </nav>
+
+            <div class="border-t border-white/10 p-3">
+                <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold">
+                        S
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold">System Administrator</p>
+                        <p class="text-[11px] text-slate-400">Admin</p>
+                    </div>
+                    <a href="http://127.0.0.1:8000/profile" class="rounded p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" title="My profile">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+            </svg>
+                    </a>
+                </div>
+                <form method="POST" action="http://127.0.0.1:8000/logout" class="mt-1">
+                    <input type="hidden" name="_token" value="3segfpilwC8YYJF2AyQPVmXiTNDoeXKFHgA8wgnG" autocomplete="off">                    <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-rose-500/15 hover:text-rose-300" title="Logout generates and emails your audit report">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+            </svg>
+ Logout &amp; send audit
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+            <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur lg:px-6">
+                <button class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" x-on:click="sidebarOpen = true" aria-label="Open menu">
+                    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+            </svg>
+                </button>
+
+                <div class="min-w-0">
+                    <h1 class="truncate text-lg font-bold text-slate-900">New Bill</h1>
+                    <p class="hidden text-xs text-slate-500 sm:block">City Diagnostic Laboratory &middot; Tue, 10 Nov 2026</p>
+                </div>
+
+                <div class="ml-auto flex items-center gap-3">
+                    <span class="hidden items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 md:inline-flex">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+                        <span x-text="now"></span>
+                    </span>
+                                            <a href="http://127.0.0.1:8000/reports" class="btn-secondary btn-sm hidden sm:inline-flex">
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+            </svg>
+ Reports
+                        </a>
+                                        <a href="http://127.0.0.1:8000/billing" class="btn-primary btn-sm">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+ New Bill
+                    </a>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 lg:p-6">
+                
+                
+                <div wire:snapshot="{&quot;data&quot;:{&quot;patient_name&quot;:&quot;&quot;,&quot;patient_phone&quot;:&quot;&quot;,&quot;patient_address&quot;:&quot;&quot;,&quot;patient_age&quot;:&quot;&quot;,&quot;patient_sex&quot;:&quot;&quot;,&quot;date&quot;:&quot;2026-11-10&quot;,&quot;testSearch&quot;:&quot;&quot;,&quot;categoryId&quot;:&quot;&quot;,&quot;performed&quot;:[[],{&quot;s&quot;:&quot;arr&quot;}],&quot;verified&quot;:[[],{&quot;s&quot;:&quot;arr&quot;}],&quot;discount_type&quot;:&quot;none&quot;,&quot;discount_value&quot;:0,&quot;payment_method&quot;:&quot;cash&quot;,&quot;payment_status&quot;:&quot;paid&quot;,&quot;paid_amount&quot;:0,&quot;payment_reference&quot;:&quot;&quot;,&quot;notes&quot;:&quot;&quot;,&quot;createdBill&quot;:null},&quot;memo&quot;:{&quot;id&quot;:&quot;tqeXIwT6YonV974GEGuY&quot;,&quot;name&quot;:&quot;billing.form&quot;,&quot;path&quot;:&quot;billing&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;65750da6667466cca14ea5b774a7764b856f304022238056281ae7ef5561a0bd&quot;}" wire:effects="[]" wire:id="tqeXIwT6YonV974GEGuY" wire:name="billing.form" class="space-y-5" x-on:keydown.ctrl.enter.window.prevent="$wire.save()">
+    <!--[if BLOCK]><![endif]-->        <form wire:submit="save" class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
+            <div class="min-w-0 space-y-5">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Patient information</h2>
+                            <p class="text-xs text-slate-500">Name is required. Everything else is optional.</p>
+                        </div>
+                        <span class="badge-blue">Step 1</span>
+                    </div>
+                    <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
+                        <div class="sm:col-span-2">
+                            <label class="label" for="patient_name">Patient name <span class="text-rose-500">*</span></label>
+                            <input id="patient_name" data-patient-name type="text" class="input text-base font-semibold" wire:model.blur="patient_name" placeholder="Full name" autofocus autocomplete="off">
+                            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                        </div>
+
+                        <div>
+                            <label class="label" for="patient_phone">Phone number</label>
+                            <div class="flex gap-1">
+                                <input id="patient_phone" type="text" class="input" wire:model.blur="patient_phone" wire:blur="lookupPatient" placeholder="98XXXXXXXX" autocomplete="off">
+                                <button type="button" class="btn-secondary px-2.5" wire:click="lookupPatient" title="Find existing patient by phone">
+                                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                </button>
+                            </div>
+                            <p class="mt-1 text-[11px] text-slate-400">Finds existing patient details automatically.</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="label" for="patient_age">Age</label>
+                                <input id="patient_age" type="number" min="0" max="130" class="input" wire:model.blur="patient_age" placeholder="Yrs">
+                                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                            </div>
+                            <div>
+                                <label class="label" for="patient_sex">Sex</label>
+                                <select id="patient_sex" class="select" wire:model="patient_sex">
+                                    <option value="">—</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="label" for="patient_address">Address</label>
+                            <input id="patient_address" type="text" class="input" wire:model.blur="patient_address" placeholder="City / area (optional)" autocomplete="off">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="label" for="bill_date">Bill date</label>
+                            <input id="bill_date" type="date" class="input" wire:model="date" >
+                            <p class="mt-1 text-[11px] text-slate-400">
+                                <!--[if BLOCK]><![endif]-->                                    Administrators may back-date a bill. Time is recorded automatically.
+                                <!--[if ENDBLOCK]><![endif]-->                            </p>
+                            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Select tests</h2>
+                            <p class="text-xs text-slate-500">
+                                Tick <strong class="text-brand-700">Performed</strong> to bill the test. Tick <strong class="text-emerald-700">Verified</strong> when the report is checked.
+                            </p>
+                        </div>
+                        <span class="badge-blue">Step 2</span>
+                    </div>
+
+                    <div class="border-b border-slate-200 bg-slate-50/70 p-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="relative min-w-[220px] flex-1">
+                                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400"><svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+</span>
+                                <input data-test-search type="search" class="input pl-9" wire:model.live.debounce.250ms="testSearch" wire:keydown.enter.prevent="selectFirstFiltered" placeholder="Search test name, code or category... (F4)">
+                            </div>
+                            <select class="select w-auto min-w-[170px]" wire:model.live="categoryId">
+                                <option value="">All categories</option>
+                                <!--[if BLOCK]><![endif]-->                                    <option value="1">Haematology</option>
+                                                                    <option value="2">Biochemistry</option>
+                                                                    <option value="3">Pathology</option>
+                                                                    <option value="4">Microbiology</option>
+                                                                    <option value="5">Serology</option>
+                                                                    <option value="6">Hormones</option>
+                                <!--[if ENDBLOCK]><![endif]-->                            </select>
+                            <span class="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-500 ring-1 ring-slate-200">
+                                20 active tests
+                            </span>
+                            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->                        </div>
+
+                        <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-500">
+                            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-brand-600"></span> Performed</span>
+                            <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-600"></span> Verified</span>
+                            <span class="font-semibold text-slate-600">
+                                Billing rule:
+                                <!--[if BLOCK]><![endif]-->                                    performed tests are billed
+                                <!--[if ENDBLOCK]><![endif]-->                            </span>
+                        </div>
+                    </div>
+
+                    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                    <div class="max-h-[460px] overflow-y-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="sticky top-0 z-10 bg-slate-100/95 backdrop-blur">
+                                <tr class="text-[11px] uppercase tracking-wider text-slate-500">
+                                    <th class="px-4 py-2.5 font-bold">Laboratory test</th>
+                                    <th class="w-24 px-2 py-2.5 text-right font-bold">Price</th>
+                                    <th class="w-28 px-2 py-2.5 text-center font-bold text-brand-700">Performed</th>
+                                    <th class="w-24 px-2 py-2.5 text-center font-bold text-emerald-700">Verified</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!--[if BLOCK]><![endif]-->                                                                        <tr wire:key="test-row-1" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Complete Blood Count</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">CBC</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Haematology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 500.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="1" aria-label="Performed: Complete Blood Count">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="1" aria-label="Verified: Complete Blood Count">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-2" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Erythrocyte Sedimentation Rate</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">ESR</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Haematology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 250.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="2" aria-label="Performed: Erythrocyte Sedimentation Rate">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="2" aria-label="Verified: Erythrocyte Sedimentation Rate">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-3" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Prothrombin Time / INR</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">PT-INR</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Haematology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 650.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="3" aria-label="Performed: Prothrombin Time / INR">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="3" aria-label="Verified: Prothrombin Time / INR">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-4" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Blood Sugar (Fasting)</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">BSF</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 150.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="4" aria-label="Performed: Blood Sugar (Fasting)">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="4" aria-label="Verified: Blood Sugar (Fasting)">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-5" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Blood Sugar (Random)</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">BSR</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 120.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="5" aria-label="Performed: Blood Sugar (Random)">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="5" aria-label="Verified: Blood Sugar (Random)">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-6" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">HbA1c</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">HBA1C</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 650.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="6" aria-label="Performed: HbA1c">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="6" aria-label="Verified: HbA1c">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-7" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Liver Function Test</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">LFT</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 700.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="7" aria-label="Performed: Liver Function Test">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="7" aria-label="Verified: Liver Function Test">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-8" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Renal Function Test</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">RFT</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 650.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="8" aria-label="Performed: Renal Function Test">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="8" aria-label="Verified: Renal Function Test">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-9" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Lipid Profile</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">LIPID</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 800.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="9" aria-label="Performed: Lipid Profile">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="9" aria-label="Verified: Lipid Profile">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-10" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Thyroid Stimulating Hormone</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">TSH</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Biochemistry</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 450.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="10" aria-label="Performed: Thyroid Stimulating Hormone">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="10" aria-label="Verified: Thyroid Stimulating Hormone">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-11" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Urine Routine &amp; Microscopy</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">URINE</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Pathology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 200.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="11" aria-label="Performed: Urine Routine &amp; Microscopy">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="11" aria-label="Verified: Urine Routine &amp; Microscopy">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-12" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Stool Routine &amp; Microscopy</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">STOOL</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Pathology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 220.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="12" aria-label="Performed: Stool Routine &amp; Microscopy">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="12" aria-label="Verified: Stool Routine &amp; Microscopy">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-13" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Urine Culture &amp; Sensitivity</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">CULT</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Microbiology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 950.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="13" aria-label="Performed: Urine Culture &amp; Sensitivity">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="13" aria-label="Verified: Urine Culture &amp; Sensitivity">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-14" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Widal Test</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">WIDAL</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Microbiology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 300.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="14" aria-label="Performed: Widal Test">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="14" aria-label="Verified: Widal Test">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-15" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">HIV I &amp; II Screening</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">HIV</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Serology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 500.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="15" aria-label="Performed: HIV I &amp; II Screening">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="15" aria-label="Verified: HIV I &amp; II Screening">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-16" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">HBsAg Screening</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">HBSAG</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Serology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 450.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="16" aria-label="Performed: HBsAg Screening">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="16" aria-label="Verified: HBsAg Screening">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-17" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Anti-HCV Screening</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">HCV</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Serology</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 550.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="17" aria-label="Performed: Anti-HCV Screening">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="17" aria-label="Verified: Anti-HCV Screening">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-18" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Free T3</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">FT3</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Hormones</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 500.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="18" aria-label="Performed: Free T3">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="18" aria-label="Verified: Free T3">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-19" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Free T4</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">FT4</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Hormones</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 500.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="19" aria-label="Performed: Free T4">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="19" aria-label="Verified: Free T4">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                                                                                        <tr wire:key="test-row-20" class="border-b border-slate-100 transition hover:bg-slate-50">
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex items-center gap-2">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-semibold text-slate-800">Prolactin</p>
+                                                    <p class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                                        <!--[if BLOCK]><![endif]--><span class="font-mono">PRL</span><!--[if ENDBLOCK]><![endif]-->                                                        <!--[if BLOCK]><![endif]--><span class="rounded bg-slate-100 px-1.5 py-0.5">Hormones</span><!--[if ENDBLOCK]><![endif]-->                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="whitespace-nowrap px-2 py-2.5 text-right font-bold text-slate-700">Rs. 700.00</td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" wire:model.live="performed" value="20" aria-label="Performed: Prolactin">
+                                            </label>
+                                        </td>
+                                        <td class="px-2 py-2.5 text-center">
+                                            <label class="inline-flex cursor-pointer items-center justify-center p-1">
+                                                <input type="checkbox" class="test-checkbox" style="accent-color:#059669" wire:model.live="verified" value="20" aria-label="Verified: Prolactin">
+                                            </label>
+                                        </td>
+                                    </tr>
+                                <!--[if ENDBLOCK]><![endif]-->                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+                        <span>Click a checkbox to update the bill instantly. Press <kbd class="rounded border bg-slate-50 px-1.5 py-0.5 font-mono text-[10px]">Enter</kbd> in search to tick the first result.</span>
+                        <span wire:loading class="inline-flex items-center gap-1 font-semibold text-brand-700">
+                            <span class="h-3 w-3 animate-spin rounded-full border-2 border-brand-600 border-t-transparent"></span> Updating...
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="min-w-0">
+                <div class="sticky top-20 space-y-4">
+                    <div class="card overflow-hidden">
+                        <div class="flex items-center justify-between bg-ink-900 px-5 py-4 text-white">
+                            <div>
+                                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Bill summary</h2>
+                                <p class="text-xs text-slate-400">Updates automatically</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-2xl font-black leading-none">0</p>
+                                <p class="text-[10px] uppercase tracking-wider text-slate-400">Billed tests</p>
+                            </div>
+                        </div>
+
+                        <div class="max-h-56 overflow-y-auto border-b border-slate-200">
+                            <!--[if BLOCK]><![endif]-->                                <div class="px-4 py-8 text-center text-xs text-slate-500">
+                                    No tests selected.<br>Use the tick boxes on the left.
+                                </div>
+                            <!--[if ENDBLOCK]><![endif]-->                        </div>
+
+                        <div class="space-y-3 p-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-slate-500">Subtotal</span>
+                                <span class="font-bold text-slate-800">Rs. <span class="tabular-nums">0.00</span></span>
+                            </div>
+
+                            <div class="grid grid-cols-[110px_1fr] gap-2">
+                                <select class="select py-2 text-xs" wire:model.live="discount_type" aria-label="Discount type">
+                                    <option value="none">No discount</option>
+                                    <option value="fixed">Fixed</option>
+                                    <option value="percent">Percent</option>
+                                </select>
+                                <div class="relative">
+                                    <input type="number" step="0.01" min="0" class="input py-2 pr-9 text-sm" wire:model.live.debounce.250ms="discount_value" disabled placeholder="0.00" aria-label="Discount value">
+                                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-bold text-slate-400">Rs.</span>
+                                </div>
+                            </div>
+                            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                            <div class="flex items-end justify-between border-t border-dashed border-slate-300 pt-3">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Grand total</p>
+                                    <p class="mt-0.5 text-[11px] text-slate-400">0 performed &middot; 0 verified</p>
+                                </div>
+                                <p class="text-3xl font-black tracking-tight text-brand-800">Rs. 0.00</p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="label" for="payment_method">Payment</label>
+                                    <select id="payment_method" class="select py-2 text-sm" wire:model.live="payment_method">
+                                        <option value="cash">Cash</option>
+                                        <option value="card">Card</option>
+                                        <option value="online">Online</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="label" for="payment_status">Status</label>
+                                    <select id="payment_status" class="select py-2 text-sm" wire:model.live="payment_status">
+                                        <option value="paid">Paid</option>
+                                        <option value="unpaid">Unpaid</option>
+                                        <option value="partial">Partial</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+                            <div>
+                                <label class="label" for="notes">Notes <span class="text-slate-400">(optional)</span></label>
+                                <textarea id="notes" rows="2" class="input py-2 text-sm" wire:model.blur="notes" placeholder="Reference / remarks"></textarea>
+                            </div>
+
+                            <!--[if BLOCK]><![endif]-->                                <div class="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                                    Tick at least one test as <strong>Performed</strong> to generate a bill.
+                                </div>
+                            <!--[if ENDBLOCK]><![endif]-->
+                            <button type="submit" class="btn-primary w-full py-3 text-base" wire:loading.attr="disabled" wire:target="save" disabled>
+                                <span wire:loading.remove wire:target="save" class="inline-flex items-center gap-2">
+                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2.25-13.5H6.75A2.25 2.25 0 0 0 4.5 4.5v16.5l2.625-2.1L9.75 21l2.25-2.1L14.25 21l2.625-2.1L19.5 21V4.5a2.25 2.25 0 0 0-2.25-2.25Z" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+ Generate bill
+                                </span>
+                                <span wire:loading wire:target="save" class="inline-flex items-center gap-2">
+                                    <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span> Saving...
+                                </span>
+                            </button>
+                            <p class="text-center text-[11px] text-slate-400">Ctrl + Enter to generate &middot; F2 patient &middot; F4 tests</p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-[11px] leading-relaxed text-slate-500">
+                        <p class="font-bold text-slate-600">Two-tick workflow</p>
+                        <p class="mt-1">Only <strong>Performed</strong> ticks add money to the bill (rule: performed). Verified is a separate quality status and never charges twice.</p>
+                    </div>
+                </div>
+            </aside>
+        </form>
+    <!--[if ENDBLOCK]><![endif]--></div>
+            </main>
+        </div>
+    </div>
+
+    <div
+        x-data="{
+            toasts: [],
+            push(event) {
+                const data = event.detail || {};
+                if (!data.message) return;
+                const id = Date.now() + Math.random();
+                this.toasts.push({ id, message: data.message, type: data.type || 'success' });
+                setTimeout(() => { this.toasts = this.toasts.filter((t) => t.id !== id); }, 5500);
+            }
+        }"
+        x-on:notify.window="push($event)"
+        class="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-80 flex-col gap-2"
+    >
+        <template x-for="toast in toasts" :key="toast.id">
+            <div
+                x-transition
+                class="pointer-events-auto rounded-xl border-l-4 bg-white px-4 py-3 shadow-xl ring-1 ring-slate-200"
+                :class="toast.type === 'error' ? 'border-rose-500' : (toast.type === 'info' ? 'border-sky-500' : 'border-emerald-500')"
+            >
+                <div class="flex items-start gap-2">
+                    <p class="flex-1 text-sm font-medium text-slate-700" x-text="toast.message"></p>
+                    <button class="text-slate-400 hover:text-slate-600" x-on:click="toasts = toasts.filter((t) => t.id !== toast.id)">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+                    </button>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+        document.addEventListener('keydown', function (event) {
+            if (event.altKey && event.key.toLowerCase() === 'n') {
+                event.preventDefault();
+                window.location.href = "http:\/\/127.0.0.1:8000\/billing";
+            }
+        });
+    </script>
+
+        <!-- Livewire Scripts -->
+<script src="http://127.0.0.1:8000/livewire-ed5eb82e/livewire.js?id=a964a3c8"   data-csrf="3segfpilwC8YYJF2AyQPVmXiTNDoeXKFHgA8wgnG" data-module-url="http://127.0.0.1:8000/livewire-ed5eb82e" data-update-uri="http://127.0.0.1:8000/livewire-ed5eb82e/update" data-navigate-once="true"></script>
+</body>
+</html>

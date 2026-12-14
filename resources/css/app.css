@@ -1,0 +1,197 @@
+@import 'tailwindcss';
+
+@source '../views/**/*.blade.php';
+@source '../../app/Livewire/**/*.php';
+
+@theme {
+    --font-sans: 'Segoe UI', ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    --color-brand-50: #f0fdfa;
+    --color-brand-100: #ccfbf1;
+    --color-brand-200: #99f6e4;
+    --color-brand-500: #14b8a6;
+    --color-brand-600: #0d9488;
+    --color-brand-700: #0f766e;
+    --color-brand-800: #115e59;
+    --color-brand-900: #134e4a;
+    --color-ink-900: #0b1f26;
+    --color-ink-800: #112d36;
+    --color-ink-700: #173d49;
+}
+
+@layer base {
+    html {
+        font-size: 15px;
+    }
+
+    body {
+        @apply bg-slate-100 text-slate-800 antialiased;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    ::-webkit-scrollbar {
+        width: 9px;
+        height: 9px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+}
+
+@layer components {
+    .btn,
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger,
+    .btn-ghost,
+    .btn-success {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply bg-brand-700 text-white shadow-sm hover:bg-brand-800 focus:ring-brand-700;
+    }
+
+    .btn-secondary {
+        @apply border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:ring-slate-400;
+    }
+
+    .btn-danger {
+        @apply bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus:ring-rose-500;
+    }
+
+    .btn-ghost {
+        @apply text-slate-600 hover:bg-slate-100 focus:ring-slate-300;
+    }
+
+    .btn-success {
+        @apply bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 focus:ring-emerald-500;
+    }
+
+    .btn-sm {
+        @apply px-3 py-1.5 text-xs;
+    }
+
+    .input,
+    .select {
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20;
+    }
+
+    .select {
+        @apply appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    }
+
+    .label {
+        @apply mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500;
+    }
+
+    .card,
+    .stat-card {
+        @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    }
+
+    .card-header {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4;
+    }
+
+    .card-title {
+        @apply text-base font-bold text-slate-900;
+    }
+
+    .badge,
+    .badge-green,
+    .badge-amber,
+    .badge-red,
+    .badge-slate,
+    .badge-blue {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide;
+    }
+
+    .badge-green {
+        @apply bg-emerald-100 text-emerald-800;
+    }
+
+    .badge-amber {
+        @apply bg-amber-100 text-amber-800;
+    }
+
+    .badge-red {
+        @apply bg-rose-100 text-rose-800;
+    }
+
+    .badge-slate {
+        @apply bg-slate-100 text-slate-600;
+    }
+
+    .badge-blue {
+        @apply bg-sky-100 text-sky-800;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/10 hover:text-white;
+    }
+
+    .nav-link-active {
+        @apply bg-brand-600 text-white shadow-sm hover:bg-brand-600;
+    }
+
+    .table-base {
+        @apply w-full border-collapse text-left text-sm;
+    }
+
+    .table-base thead th {
+        @apply border-b border-slate-200 bg-slate-50 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500;
+    }
+
+    .table-base tbody td {
+        @apply border-b border-slate-100 px-4 py-3 align-middle;
+    }
+
+    .table-base tbody tr:hover {
+        @apply bg-slate-50/70;
+    }
+
+    .test-checkbox {
+        @apply h-5 w-5 cursor-pointer rounded border-2 border-slate-300 text-brand-700 focus:ring-2 focus:ring-brand-600/30;
+        accent-color: #0f766e;
+    }
+
+    .stat-card {
+        @apply flex items-start gap-4 p-5;
+    }
+
+    .stat-value {
+        @apply text-2xl font-black tracking-tight text-slate-900;
+    }
+
+    .stat-label {
+        @apply text-xs font-bold uppercase tracking-wider text-slate-500;
+    }
+
+    .modal-backdrop {
+        @apply fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm;
+    }
+
+    .modal-panel {
+        @apply fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl;
+    }
+
+    .link {
+        @apply font-semibold text-brand-700 underline-offset-2 hover:underline;
+    }
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}

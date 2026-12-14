@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="3segfpilwC8YYJF2AyQPVmXiTNDoeXKFHgA8wgnG">
+    <title>Tests &amp; Pricing</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+    <link rel="preload" as="style" href="http://127.0.0.1:8000/build/assets/app-CxgVsihD.css" /><link rel="modulepreload" as="script" href="http://127.0.0.1:8000/build/assets/app-DlcwV3H2.js" /><link rel="stylesheet" href="http://127.0.0.1:8000/build/assets/app-CxgVsihD.css" data-navigate-track="reload" /><script type="module" src="http://127.0.0.1:8000/build/assets/app-DlcwV3H2.js" data-navigate-track="reload"></script>    <!-- Livewire Styles --><style >[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+<script id="browser-logger-active">
+(function() {
+    const ENDPOINT = 'http://127.0.0.1:8000/_boost/browser-logs';
+    const logQueue = [];
+    let flushTimeout = null;
+    const captureTypes = ["error","warning","info","log","debug","table"];
+
+    console.log('🔍 Browser logger active (MCP server detected). Posting to: ' + ENDPOINT);
+
+    // Store original console methods
+    const originalConsole = {
+        log: console.log,
+        debug: console.debug,
+        info: console.info,
+        error: console.error,
+        warn: console.warn,
+        table: console.table
+    };
+
+    // Walk own enumerable keys so JSON.stringify cannot auto-invoke a proxy fake toJSON (e.g. Livewire's `$wire`) and fire a real request.
+    function toSafeValue(value, seen) {
+        if (value === null || typeof value !== 'object') {
+            return value;
+        }
+        if (value instanceof Error) {
+            return { name: value.name, message: value.message, stack: value.stack };
+        }
+        // Date has no own enumerable keys, so the walk below would collapse it to {}.
+        if (value instanceof Date) {
+            return value.toISOString();
+        }
+        if (seen.has(value)) {
+            return '[Circular]';
+        }
+        seen.add(value);
+        if (Array.isArray(value)) {
+            return value.map((item) => toSafeValue(item, seen));
+        }
+        const plain = {};
+        for (const key of Object.keys(value)) {
+            if (key === 'toJSON') continue;
+            try {
+                plain[key] = toSafeValue(value[key], seen);
+            } catch (e) {
+                plain[key] = '[Unreadable]';
+            }
+        }
+        return plain;
+    }
+
+    // Helper to safely stringify values
+    function safeStringify(obj) {
+        return JSON.stringify(toSafeValue(obj, new WeakSet()));
+    }
+
+    // Normalize log type for consistency (e.g., 'warn' to 'warning')
+    function normalizeType(type) {
+        return type === 'warn' ? 'warning' : type;
+    }
+
+    // Determine if a log type should be captured based on configured levels
+    function shouldCapture(type) {
+        return captureTypes.includes(normalizeType(type));
+    }
+
+    // Batch and send logs
+    function flushLogs() {
+        if (logQueue.length === 0) return;
+
+        const batch = logQueue.splice(0, logQueue.length);
+
+        fetch(ENDPOINT, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ logs: batch })
+        }).catch(err => {
+            // Silently fail to avoid infinite loops
+            originalConsole.error('Failed to send logs:', err);
+        });
+    }
+
+    // Debounced flush (100ms)
+    function scheduleFlush() {
+        if (flushTimeout) clearTimeout(flushTimeout);
+        flushTimeout = setTimeout(flushLogs, 100);
+    }
+
+    // Intercept console methods
+    ['log', 'debug', 'info', 'error', 'warn', 'table'].forEach(method => {
+        console[method] = function(...args) {
+            // Call original method
+            originalConsole[method].apply(console, args);
+
+            // Capture log data
+            try {
+                if (!shouldCapture(method)) {
+                    return;
+                }
+
+                logQueue.push({
+                    type: method,
+                    timestamp: new Date().toISOString(),
+                    data: args.map(arg => {
+                        try {
+                            return typeof arg === 'object' ? JSON.parse(safeStringify(arg)) : arg;
+                        } catch (e) {
+                            return String(arg);
+                        }
+                    }),
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                });
+
+                scheduleFlush();
+            } catch (e) {
+                // Fail silently
+            }
+        };
+    });
+
+    // Global error handlers for uncaught errors
+    const originalOnError = window.onerror;
+    window.onerror = function boostErrorHandler(errorMsg, url, lineNumber, colNumber, error) {
+        try {
+            if (shouldCapture('error')) {
+                logQueue.push({
+                    type: 'uncaught_error',
+                    timestamp: new Date().toISOString(),
+                    data: [{
+                        message: errorMsg,
+                        filename: url,
+                        lineno: lineNumber,
+                        colno: colNumber,
+                        error: error ? {
+                            name: error.name,
+                            message: error.message,
+                            stack: error.stack
+                        } : null
+                    }],
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                });
+
+                scheduleFlush();
+            }
+
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Call original handler if it exists
+        if (originalOnError && typeof originalOnError === 'function') {
+            return originalOnError(errorMsg, url, lineNumber, colNumber, error);
+        }
+
+        // Let the error continue to propagate
+        return false;
+    }
+    window.addEventListener('error', (event) => {
+        try {
+            if (!shouldCapture('error')) {
+                return false;
+            }
+
+            logQueue.push({
+                type: 'window_error',
+                timestamp: new Date().toISOString(),
+                data: [{
+                    message: event.message,
+                    filename: event.filename,
+                    lineno: event.lineno,
+                    colno: event.colno,
+                    error: event.error ? {
+                        name: event.error.name,
+                        message: event.error.message,
+                        stack: event.error.stack
+                    } : null
+                }],
+                url: window.location.href,
+                userAgent: navigator.userAgent
+            });
+
+            scheduleFlush();
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Let the error continue to propagate
+        return false;
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+        try {
+            if (!shouldCapture('error')) {
+                return false;
+            }
+
+            logQueue.push({
+                type: 'error',
+                timestamp: new Date().toISOString(),
+                data: [{
+                    message: 'Unhandled Promise Rejection',
+                    reason: toSafeValue(event.reason, new WeakSet())
+                }],
+                url: window.location.href,
+                userAgent: navigator.userAgent
+            });
+
+            scheduleFlush();
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Let the rejection continue to propagate
+        return false;
+    });
+
+    // Flush on page unload
+    window.addEventListener('beforeunload', () => {
+        if (logQueue.length > 0) {
+            navigator.sendBeacon(ENDPOINT, JSON.stringify({ logs: logQueue }));
+        }
+    });
+})();
+</script>
+</head>
+<body
+    x-data="{
+        sidebarOpen: false,
+        now: '',
+        tick() {
+            this.now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+    }"
+    x-init="tick(); setInterval(() => tick(), 1000)"
+>
+    <div class="min-h-screen lg:flex">
+        <div x-cloak x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-30 bg-slate-900/60 lg:hidden" x-on:click="sidebarOpen = false"></div>
+
+        <aside
+            x-cloak
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+            class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-ink-900 text-white transition-transform duration-200 lg:static lg:translate-x-0"
+        >
+            <div class="flex items-center gap-3 border-b border-white/10 px-5 py-5">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-lg font-black shadow-lg">L</div>
+                <div class="min-w-0">
+                    <p class="truncate text-sm font-bold leading-tight">City Diagnostic Laboratory</p>
+                    <p class="text-[11px] uppercase tracking-widest text-slate-400">Laboratory POS</p>
+                </div>
+                <button class="ml-auto rounded p-1 text-slate-400 hover:text-white lg:hidden" x-on:click="sidebarOpen = false" aria-label="Close menu">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+                </button>
+            </div>
+
+            <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+                <a href="http://127.0.0.1:8000/billing" class="mb-3 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand-900/40 transition hover:bg-brand-500">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+                    New Bill
+                    <span class="ml-auto rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold">ALT+N</span>
+                </a>
+
+                <p class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Workspace</p>
+                <a href="http://127.0.0.1:8000/dashboard" class="nav-link ">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+            </svg>
+ Dashboard
+                </a>
+                <a href="http://127.0.0.1:8000/billing" class="nav-link ">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v6.06a3 3 0 0 1-.3 1.34l-4.54 8.4A2.25 2.25 0 0 0 6.9 22.5h10.2a2.25 2.25 0 0 0 1.99-3.3l-4.54-8.4a3 3 0 0 1-.3-1.34V3M8.25 3h7.5M7.5 15h9" />
+            </svg>
+ Billing Counter
+                </a>
+                <a href="http://127.0.0.1:8000/bills" class="nav-link ">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2.25-13.5H6.75A2.25 2.25 0 0 0 4.5 4.5v16.5l2.625-2.1L9.75 21l2.25-2.1L14.25 21l2.625-2.1L19.5 21V4.5a2.25 2.25 0 0 0-2.25-2.25Z" />
+            </svg>
+ Bills &amp; Transactions
+                </a>
+
+                                    <p class="px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Administration</p>
+                    <a href="http://127.0.0.1:8000/admin/tests" class="nav-link nav-link-active">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3v6.06a3 3 0 0 1-.3 1.34l-4.54 8.4A2.25 2.25 0 0 0 6.9 22.5h10.2a2.25 2.25 0 0 0 1.99-3.3l-4.54-8.4a3 3 0 0 1-.3-1.34V3M8.25 3h7.5M7.5 15h9" />
+            </svg>
+ Tests &amp; Prices
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/categories" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
+            </svg>
+ Test Categories
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/users" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+            </svg>
+ Users &amp; Roles
+                    </a>
+                    <a href="http://127.0.0.1:8000/reports" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+            </svg>
+ Reports &amp; Analytics
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/audit" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
+            </svg>
+ Audit Logs
+                    </a>
+
+                    <p class="px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Configuration</p>
+                    <a href="http://127.0.0.1:8000/admin/company" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+            </svg>
+ Company &amp; Receipt
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/printer" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+            </svg>
+ Thermal Printer
+                    </a>
+                    <a href="http://127.0.0.1:8000/admin/email" class="nav-link ">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+            </svg>
+ Email &amp; SMTP
+                    </a>
+                            </nav>
+
+            <div class="border-t border-white/10 p-3">
+                <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold">
+                        S
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold">System Administrator</p>
+                        <p class="text-[11px] text-slate-400">Admin</p>
+                    </div>
+                    <a href="http://127.0.0.1:8000/profile" class="rounded p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" title="My profile">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+            </svg>
+                    </a>
+                </div>
+                <form method="POST" action="http://127.0.0.1:8000/logout" class="mt-1">
+                    <input type="hidden" name="_token" value="3segfpilwC8YYJF2AyQPVmXiTNDoeXKFHgA8wgnG" autocomplete="off">                    <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-rose-500/15 hover:text-rose-300" title="Logout generates and emails your audit report">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+            </svg>
+ Logout &amp; send audit
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+            <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur lg:px-6">
+                <button class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" x-on:click="sidebarOpen = true" aria-label="Open menu">
+                    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+            </svg>
+                </button>
+
+                <div class="min-w-0">
+                    <h1 class="truncate text-lg font-bold text-slate-900">Tests &amp; Pricing</h1>
+                    <p class="hidden text-xs text-slate-500 sm:block">City Diagnostic Laboratory &middot; Tue, 10 Nov 2026</p>
+                </div>
+
+                <div class="ml-auto flex items-center gap-3">
+                    <span class="hidden items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 md:inline-flex">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+                        <span x-text="now"></span>
+                    </span>
+                                            <a href="http://127.0.0.1:8000/reports" class="btn-secondary btn-sm hidden sm:inline-flex">
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+            </svg>
+ Reports
+                        </a>
+                                        <a href="http://127.0.0.1:8000/billing" class="btn-primary btn-sm">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+ New Bill
+                    </a>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 lg:p-6">
+                
+                
+                <div wire:snapshot="{&quot;data&quot;:{&quot;search&quot;:&quot;&quot;,&quot;categoryFilter&quot;:&quot;&quot;,&quot;activeFilter&quot;:&quot;all&quot;,&quot;perPage&quot;:&quot;25&quot;,&quot;showForm&quot;:false,&quot;editingId&quot;:null,&quot;name&quot;:&quot;&quot;,&quot;code&quot;:&quot;&quot;,&quot;price&quot;:&quot;0&quot;,&quot;test_category_id&quot;:&quot;&quot;,&quot;description&quot;:&quot;&quot;,&quot;active&quot;:true,&quot;sort_order&quot;:&quot;0&quot;,&quot;paginators&quot;:[{&quot;page&quot;:1},{&quot;s&quot;:&quot;arr&quot;}]},&quot;memo&quot;:{&quot;id&quot;:&quot;QBYhYJ0k51psQHkDc4SF&quot;,&quot;name&quot;:&quot;admin.tests&quot;,&quot;path&quot;:&quot;admin\/tests&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;ab096a72dbe08428ffc08759cc84bb323dd69dae7647708debfe887cef636796&quot;}" wire:effects="{&quot;url&quot;:{&quot;paginators.page&quot;:{&quot;as&quot;:&quot;page&quot;,&quot;use&quot;:&quot;push&quot;,&quot;alwaysShow&quot;:false,&quot;except&quot;:null}}}" wire:id="QBYhYJ0k51psQHkDc4SF" wire:name="admin.tests" class="space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <p class="text-sm font-semibold text-brand-700">Administration</p>
+            <h2 class="mt-1 text-2xl font-black tracking-tight text-slate-900">Tests &amp; pricing</h2>
+            <p class="text-sm text-slate-500">All billing prices come from this list. Older bills keep their price snapshot forever.</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="http://127.0.0.1:8000/admin/categories" class="btn-secondary"><svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+ Categories</a>
+            <button type="button" wire:click="create" class="btn-primary"><svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+ Add test</button>
+        </div>
+    </div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+    <div class="card">
+        <div class="grid gap-2 border-b border-slate-200 p-4 lg:grid-cols-[1fr_180px_150px_120px]">
+            <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400"><svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+</span>
+                <input type="search" class="input pl-9" wire:model.live.debounce.300ms="search" placeholder="Search by name, code or description...">
+            </div>
+            <select class="select" wire:model.live="categoryFilter">
+                <option value="">All categories</option>
+                <!--[if BLOCK]><![endif]-->                    <option value="1">Haematology</option>
+                                    <option value="2">Biochemistry</option>
+                                    <option value="3">Pathology</option>
+                                    <option value="4">Microbiology</option>
+                                    <option value="5">Serology</option>
+                                    <option value="6">Hormones</option>
+                <!--[if ENDBLOCK]><![endif]-->            </select>
+            <select class="select" wire:model.live="activeFilter">
+                <option value="all">All statuses</option>
+                <option value="active">Active only</option>
+                <option value="inactive">Inactive only</option>
+            </select>
+            <select class="select" wire:model.live="perPage">
+                <option value="25">25 / page</option>
+                <option value="50">50 / page</option>
+                <option value="100">100 / page</option>
+            </select>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="table-base">
+                <thead>
+                    <tr>
+                        <th class="w-16">Order</th>
+                        <th>Test</th>
+                        <th>Category</th>
+                        <th class="text-right">Price</th>
+                        <th class="text-center">Usage</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!--[if BLOCK]><![endif]-->                        <tr wire:key="admin-test-1" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(1, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(1, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Complete Blood Count</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">CBC</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    EDTA whole blood. Includes Hb, WBC, platelets and indices.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Haematology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 500.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(1)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(1)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(1)" wire:confirm="Delete Complete Blood Count? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-2" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(2, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(2, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Erythrocyte Sedimentation Rate</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">ESR</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Westergren method.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Haematology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 250.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(2)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(2)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(2)" wire:confirm="Delete Erythrocyte Sedimentation Rate? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-3" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(3, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(3, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Prothrombin Time / INR</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">PT-INR</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Citrate sample.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Haematology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 650.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(3)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(3)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(3)" wire:confirm="Delete Prothrombin Time / INR? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-4" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(4, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(4, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Blood Sugar (Fasting)</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">BSF</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    8-12 hours fasting required.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 150.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(4)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(4)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(4)" wire:confirm="Delete Blood Sugar (Fasting)? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-5" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(5, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(5, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Blood Sugar (Random)</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">BSR</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Random venous sample.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 120.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(5)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(5)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(5)" wire:confirm="Delete Blood Sugar (Random)? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-6" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(6, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(6, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">HbA1c</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">HBA1C</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Glycated haemoglobin, 3-month average.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 650.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(6)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(6)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(6)" wire:confirm="Delete HbA1c? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-7" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(7, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(7, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Liver Function Test</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">LFT</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Bilirubin, SGPT, SGOT, ALP, protein.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 700.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(7)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(7)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(7)" wire:confirm="Delete Liver Function Test? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-8" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(8, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(8, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Renal Function Test</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">RFT</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Urea, creatinine, electrolytes.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 650.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(8)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(8)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(8)" wire:confirm="Delete Renal Function Test? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-9" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(9, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(9, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Lipid Profile</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">LIPID</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Total cholesterol, HDL, LDL, triglycerides.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 800.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(9)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(9)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(9)" wire:confirm="Delete Lipid Profile? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-10" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(10, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(10, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Thyroid Stimulating Hormone</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">TSH</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Serum TSH.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Biochemistry</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 450.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(10)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(10)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(10)" wire:confirm="Delete Thyroid Stimulating Hormone? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-11" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(11, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(11, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Urine Routine &amp; Microscopy</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">URINE</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Midstream urine sample.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Pathology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 200.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(11)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(11)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(11)" wire:confirm="Delete Urine Routine &amp; Microscopy? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-12" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(12, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(12, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Stool Routine &amp; Microscopy</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">STOOL</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Fresh stool sample.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Pathology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 220.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(12)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(12)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(12)" wire:confirm="Delete Stool Routine &amp; Microscopy? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-13" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(13, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(13, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Urine Culture &amp; Sensitivity</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">CULT</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Clean-catch midstream urine.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Microbiology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 950.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(13)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(13)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(13)" wire:confirm="Delete Urine Culture &amp; Sensitivity? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-14" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(14, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(14, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Widal Test</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">WIDAL</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Serum agglutination test.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Microbiology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 300.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(14)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(14)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(14)" wire:confirm="Delete Widal Test? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-15" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(15, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(15, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">HIV I &amp; II Screening</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">HIV</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Rapid immunochromatography.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Serology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 500.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(15)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(15)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(15)" wire:confirm="Delete HIV I &amp; II Screening? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-16" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(16, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(16, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">HBsAg Screening</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">HBSAG</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Hepatitis B surface antigen.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Serology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 450.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(16)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(16)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(16)" wire:confirm="Delete HBsAg Screening? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-17" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(17, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(17, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Anti-HCV Screening</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">HCV</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Hepatitis C antibody.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Serology</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 550.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(17)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(17)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(17)" wire:confirm="Delete Anti-HCV Screening? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-18" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(18, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(18, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Free T3</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">FT3</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Serum free triiodothyronine.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Hormones</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 500.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(18)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(18)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(18)" wire:confirm="Delete Free T3? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-19" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(19, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(19, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Free T4</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">FT4</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Serum free thyroxine.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Hormones</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 500.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(19)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(19)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(19)" wire:confirm="Delete Free T4? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                                            <tr wire:key="admin-test-20" class="">
+                            <td>
+                                <div class="flex flex-col gap-1">
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(20, 'up')" wire:loading.attr="disabled" title="Move up">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" class="rounded border border-slate-200 p-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" wire:click="move(20, 'down')" wire:loading.attr="disabled" title="Move down">
+                                        <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="font-semibold text-slate-800">Prolactin</p>
+                                <p class="text-xs text-slate-500">
+                                    <!--[if BLOCK]><![endif]--><span class="font-mono font-semibold">PRL</span> &middot; <!--[if ENDBLOCK]><![endif]-->                                    Serum prolactin.
+                                </p>
+                            </td>
+                            <td class="text-xs text-slate-600">Hormones</td>
+                            <td class="whitespace-nowrap text-right font-bold text-slate-900">Rs. 700.00</td>
+                            <td class="text-center text-xs text-slate-500">0 bills</td>
+                            <td>
+                                <!--[if BLOCK]><![endif]-->                                    <span class="badge-green">Active</span>
+                                <!--[if ENDBLOCK]><![endif]-->                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    <button type="button" wire:click="edit(20)" class="btn-ghost btn-sm" title="Edit">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="toggleActive(20)" class="btn-ghost btn-sm text-amber-700" title="Deactivate">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                    <button type="button" wire:click="delete(20)" wire:confirm="Delete Prolactin? Tests used on bills cannot be deleted." class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Delete">
+                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+    <!--[if BLOCK]><![endif]-->            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            <!--[if ENDBLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    <!--[if ENDBLOCK]><![endif]-->                </tbody>
+            </table>
+        </div>
+        <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3">
+            <p class="text-xs text-slate-500">20 tests</p>
+            <div>
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>
+
+        </div>
+    </div>
+
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>
+            </main>
+        </div>
+    </div>
+
+    <div
+        x-data="{
+            toasts: [],
+            push(event) {
+                const data = event.detail || {};
+                if (!data.message) return;
+                const id = Date.now() + Math.random();
+                this.toasts.push({ id, message: data.message, type: data.type || 'success' });
+                setTimeout(() => { this.toasts = this.toasts.filter((t) => t.id !== id); }, 5500);
+            }
+        }"
+        x-on:notify.window="push($event)"
+        class="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-80 flex-col gap-2"
+    >
+        <template x-for="toast in toasts" :key="toast.id">
+            <div
+                x-transition
+                class="pointer-events-auto rounded-xl border-l-4 bg-white px-4 py-3 shadow-xl ring-1 ring-slate-200"
+                :class="toast.type === 'error' ? 'border-rose-500' : (toast.type === 'info' ? 'border-sky-500' : 'border-emerald-500')"
+            >
+                <div class="flex items-start gap-2">
+                    <p class="flex-1 text-sm font-medium text-slate-700" x-text="toast.message"></p>
+                    <button class="text-slate-400 hover:text-slate-600" x-on:click="toasts = toasts.filter((t) => t.id !== toast.id)">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+                    </button>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+        document.addEventListener('keydown', function (event) {
+            if (event.altKey && event.key.toLowerCase() === 'n') {
+                event.preventDefault();
+                window.location.href = "http:\/\/127.0.0.1:8000\/billing";
+            }
+        });
+    </script>
+
+        <!-- Livewire Scripts -->
+<script src="http://127.0.0.1:8000/livewire-ed5eb82e/livewire.js?id=a964a3c8"   data-csrf="3segfpilwC8YYJF2AyQPVmXiTNDoeXKFHgA8wgnG" data-module-url="http://127.0.0.1:8000/livewire-ed5eb82e" data-update-uri="http://127.0.0.1:8000/livewire-ed5eb82e/update" data-navigate-once="true"></script>
+</body>
+</html>
