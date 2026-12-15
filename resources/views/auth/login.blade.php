@@ -18,7 +18,8 @@
             }
         } catch (e) {}
     </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+    <script type="module" src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}"></script>
     <style>
         @keyframes login-rise {
             from { opacity: 0; transform: translateY(10px) scale(0.98); }

@@ -1,3 +1,26 @@
+## LabPOS — deployment (cPanel / shared hosting, no Node.js)
+
+This application has **no frontend build step**: no Vite, no npm, and no
+`npm run build` are required on the server.
+
+- Blade templates load plain static assets with `asset()`:
+  - `public/css/app.css` — precompiled stylesheet (all Tailwind utilities
+    used by the views plus the LabPOS component classes).
+  - `public/js/app.js`, `public/js/thermal-printer.js`,
+    `public/js/receipt-renderer.js` — plain browser ES modules
+    (loaded as `<script type="module">`; relative imports work as-is).
+  - `public/images/` — static images (currently unused; icons are inline SVG).
+- Deploy with Composer only (`composer install`), set `.env`, run migrations.
+  There is no `public/build/manifest.json` to generate or upload.
+- Asset URLs carry a `?v=<filemtime>` cache-buster, so updated CSS/JS are
+  picked up by browsers automatically.
+- Existing design note: `public/css/app.css` is precompiled. If you add new
+  Tailwind utility classes in Blade templates, they will not appear until
+  the stylesheet is regenerated locally with Tailwind v4 and replaced.
+  Plain CSS overrides can also be appended to the end of that file.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

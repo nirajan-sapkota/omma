@@ -32,7 +32,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+- There is no frontend build step (no Vite/npm). Styles and scripts are static files in `public/css/` and `public/js/`, loaded via `asset()`. If a visual change does not show, hard-refresh the browser (asset URLs are cache-busted with `?v=filemtime`). Note: new Tailwind utility classes added in Blade will not exist in the precompiled `public/css/app.css` until it is regenerated locally with Tailwind v4.
 
 ## Documentation Files
 
