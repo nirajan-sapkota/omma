@@ -12,6 +12,30 @@ This application has **no frontend build step**: no Vite, no npm, and no
   - `public/images/` — static images (currently unused; icons are inline SVG).
 - Deploy with Composer only (`composer install`), set `.env`, run migrations.
   There is no `public/build/manifest.json` to generate or upload.
+- **cPanel web root:** the domain's document root must serve Laravel's
+  `public/` folder, otherwise CSS/JS return 404 (locally this is masked
+  because `php artisan serve` uses `public/` as its root):
+  - Preferred: point the addon/domain document root at the project's
+    `public/` folder.
+  - If the document root is the project folder itself (or Laravel is a
+    subfolder of `public_html`), the committed root `.htaccess` rewrites
+    every request into `public/` (`/css/app.css` → `public/css/app.css`),
+    so it works with no extra configuration. It is ignored when the
+    document root already is `public/`.
+  - If Laravel sits next to `public_html` (e.g. `~/labpos`, domain root
+    `~/public_html`), put the equivalent rules in `~/public_html/.htaccess`
+    instead, adjusting the folder name:
+
+    ```apache
+    RewriteEngine On
+    RewriteRule ^(css|js|images|favicon\.ico)(/.*)?$ labpos/public/$1$2 [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ labpos/public/index.php [L]
+    ```
+
+  - Verify after deploying: `curl -I https://your-domain/css/app.css`
+    must return `200` with `Content-Type: text/css`.
 - Asset URLs carry a `?v=<filemtime>` cache-buster, so updated CSS/JS are
   picked up by browsers automatically.
 - Existing design note: `public/css/app.css` is precompiled. If you add new

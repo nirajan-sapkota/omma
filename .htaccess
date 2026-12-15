@@ -1,0 +1,23 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # cPanel / shared hosting fix:
+    # The domain document root is this project folder (or Laravel sits in a
+    # subfolder of public_html), NOT Laravel's public/ directory. Static
+    # assets such as /css/app.css and /js/app.js therefore do not resolve
+    # (404), even though `php artisan serve` locally works -- the built-in
+    # PHP server uses public/ as its document root.
+    #
+    # Forward every request into public/ so that:
+    #   /css/app.css  ->  public/css/app.css  (static file, served as-is)
+    #   /js/app.js    ->  public/js/app.js
+    #   /login        ->  public/index.php    (via the rules in public/.htaccess)
+    #
+    # The RewriteCond prevents an infinite loop once the path already
+    # contains /public/.
+    #
+    # When the document root already IS the public/ folder, this file sits
+    # above the document root and Apache ignores it, so it is safe to keep.
+    RewriteCond %{REQUEST_URI} !/public(/|$)
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
