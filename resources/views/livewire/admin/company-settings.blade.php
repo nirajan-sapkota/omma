@@ -32,7 +32,7 @@
                                 <div class="flex h-16 w-16 items-center justify-center rounded-lg bg-white text-slate-300 ring-1 ring-slate-200"><x-icon name="building" class="h-8 w-8" /></div>
                             @endif
                             <div class="flex-1">
-                                <input type="file" id="logo" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-brand-800" wire:model="logo" accept="image/png,image/jpeg,image/webp">
+                                <input type="file" id="logo" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-brand-800 dark:file:bg-[#0a84ff] dark:hover:file:bg-[#2f97ff]" wire:model="logo" accept="image/png,image/jpeg,image/webp">
                                 <p class="mt-1 text-[11px] text-slate-500">PNG/JPG up to 2 MB. Used on receipts when "print logo" is enabled.</p>
                                 @error('logo') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                             </div>
@@ -130,7 +130,7 @@
                     <div class="border-b border-slate-200 bg-slate-50 px-4 py-3">
                         <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Receipt preview</p>
                     </div>
-                    <div class="bg-white p-5 font-mono text-[11px] leading-relaxed text-slate-700">
+                    <div class="receipt-paper bg-white p-5 font-mono text-[11px] leading-relaxed text-slate-700">
                         <div class="text-center">
                             @if ($logoPath && ! $removeLogo)
                                 <img src="{{ route('company.logo') }}?v={{ md5($logoPath) }}" alt="" class="mx-auto mb-2 h-12 max-w-[120px] object-contain">

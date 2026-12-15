@@ -15,7 +15,7 @@
             <x-icon name="mail" class="mt-0.5 h-5 w-5 shrink-0" />
             <div>
                 <p class="font-bold">Reports are always preserved locally.</p>
-                <p class="mt-1">If SMTP fails, the operator is still logged out and the Excel file is kept under <code class="rounded bg-white/60 px-1">storage/app/logout-reports</code>. The failure is recorded in the audit log and on the report record.</p>
+                <p class="mt-1">If SMTP fails, the operator is still logged out and the Excel file is kept under <code class="rounded bg-white/60 px-1 dark:bg-white/10">storage/app/logout-reports</code>. The failure is recorded in the audit log and on the report record.</p>
             </div>
         </div>
     </div>

@@ -1,10 +1,10 @@
 /**
  * Receipt canvas renderer + ESC/POS / TSPL raster encoders.
  *
- * The HTML receipt page (resources/views/bills/receipt.blade.php) is the
- * reference layout. This module draws the same layout on a canvas at printer
- * resolution, then encodes it as a bitmap so thermal and label printers output
- * the same receipt the operator sees in the browser.
+ * Receipt layout (company header, invoice/patient rows, items, totals,
+ * payment, footer, printed-at line) is drawn on a canvas at printer
+ * resolution, then encoded as a bitmap for the thermal printer. The server
+ * ESC/POS text receipt (ReceiptService) mirrors the same layout.
  */
 
 const MONO = '"Consolas", "Courier New", ui-monospace, monospace';
@@ -517,7 +517,9 @@ function prepareMonochromeWorkCanvas(sourceCanvas, maxDots, trimSpace = true) {
             : Math.min(height, 48);
     }
 
-    const threshold = sourceCanvas.width > maxDots ? 165 : 140;
+    // Higher threshold = more edge pixels print black = darker strokes
+    // without changing font weight (zip default was 140/165).
+    const threshold = sourceCanvas.width > maxDots ? 195 : 185;
 
     return { width, effectiveHeight, data, threshold };
 }

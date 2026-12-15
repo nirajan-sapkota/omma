@@ -1,187 +1,33 @@
 /**
- * Browser thermal printing engine (Web Bluetooth + WebUSB).
+ * Browser USB thermal printing engine (WebUSB only).
  *
- * Ported from the "MayuPrint" thermal studio bundled in `printer app 2.zip`.
- * The server builds the ESC/POS byte stream (see ReceiptService), this module
- * only streams those bytes straight to the printer from the browser, so no
- * Windows driver / print dialog is involved.
+ * Ported from the "MayuPrint" printer app bundled in `printer app 2.zip`
+ * (js/printer.js): one-click USB picker on first connect, then silent
+ * reconnect through navigator.usb.getDevices() because WebUSB keeps a
+ * per-origin permission. The server builds the ESC/POS bytes (see
+ * ReceiptService); this module only streams them to the printer.
  */
-
-const BLE_OPTIONAL_SERVICES = [
-    '0000ff00-0000-1000-8000-00805f9b34fb', // Zjiang / NETUM POS-9220-L primary BLE service
-    '49535343-fe7d-4ae5-8fa9-9fafd205e455', // ISSC transparent UART
-    '6e400001-b5a3-f393-e0a9-e50e24dcca9e', // Nordic UART Service
-    '000018f0-0000-1000-8000-00805f9b34fb', // Standard BLE thermal printer service
-    'e7810a71-73ae-499d-8c15-faa9aef0c3f2', // Alternate POS printer service
-    '0000ffe0-0000-1000-8000-00805f9b34fb', // HM-10 / JDY serial BLE
-    '0000fff0-0000-1000-8000-00805f9b34fb', // Alternate thermal printer UUID
-    '0000ae30-0000-1000-8000-00805f9b34fb', // Alternate thermal BLE UART
-];
-
-const IGNORED_GENERIC_SERVICES = new Set([
-    '00001800-0000-1000-8000-00805f9b34fb',
-    '00001801-0000-1000-8000-00805f9b34fb',
-    '0000180a-0000-1000-8000-00805f9b34fb',
-    '0000180f-0000-1000-8000-00805f9b34fb',
-]);
 
 const USB_CHUNK_SIZE = 4096;
 const USB_PACKET_DELAY_MS = 6;
 const STORAGE_KEY = 'labpos.thermal.printer.v1';
-const BLE_CHUNK_SIZE = 120;
-const BLE_CHUNK_DELAY = 12;
 
 import { buildEscPosRasterPacketList } from './receipt-renderer.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function concatBytes(arrays) {
-    const total = arrays.reduce((sum, arr) => sum + arr.length, 0);
-    const out = new Uint8Array(total);
-    let offset = 0;
-
-    for (const arr of arrays) {
-        out.set(arr, offset);
-        offset += arr.length;
-    }
-
-    return out;
-}
-
-/**
- * Guesses the printer protocol from USB/BLE device metadata.
- * Kept in sync with the MayuPrint printer profiles.
- */
-export function detectProtocolFromDeviceName(deviceName, manufacturerName = '') {
-    const n = `${deviceName || ''} ${manufacturerName || ''}`.toLowerCase();
-
-    if (!n.trim()) {
-        return null;
-    }
-
-    if (n.includes('9220') || n.includes('tspl') || n.includes('tsc') || n.includes('label')) {
-        return 'tspl';
-    }
-
-    if (n.includes('8360') || n.includes('zywell') || n.includes('zjiang') || n.includes('zijiang')) {
-        return 'escpos-text';
-    }
-
-    if (n.includes('58mm') || n.includes('pos-58') || n.includes('pos58') || n.includes('mpt-ii') || n.includes('mtp-2')) {
-        return 'escpos-58';
-    }
-
-    return null;
-}
-
 export class ThermalPrinterClient {
     constructor({ onStatusChange, onLog } = {}) {
         this.onStatusChange = onStatusChange || (() => {});
         this.onLog = onLog || (() => {});
-        this.mode = null; // 'ble' | 'usb' | null
-        this.bleDevice = null;
-        this.bleChar = null;
         this.usbDevice = null;
         this.usbInterfaceNumber = null;
         this.usbEndpointOut = null;
         this.info = null;
-        this._handleBleDisconnected = this._handleBleDisconnected.bind(this);
     }
 
     isConnected() {
-        if (this.mode === 'ble') {
-            return Boolean(this.bleDevice?.gatt?.connected && this.bleChar);
-        }
-
-        if (this.mode === 'usb') {
-            return Boolean(this.usbDevice?.opened && this.usbEndpointOut != null);
-        }
-
-        return false;
-    }
-
-    async connectBle(device = null) {
-        if (!navigator.bluetooth) {
-            throw new Error('Web Bluetooth is unavailable. Use Google Chrome or Microsoft Edge over HTTPS or localhost.');
-        }
-
-        await this.disconnect();
-        this.onLog('Requesting Bluetooth thermal printer...');
-
-        const target = device || (await navigator.bluetooth.requestDevice({
-            acceptAllDevices: true,
-            optionalServices: BLE_OPTIONAL_SERVICES,
-        }));
-
-        target.addEventListener('gattserverdisconnected', this._handleBleDisconnected);
-        const server = await target.gatt.connect();
-        await sleep(250);
-
-        let services = [];
-
-        try {
-            services = await server.getPrimaryServices();
-        } catch {
-            for (const uuid of BLE_OPTIONAL_SERVICES) {
-                try {
-                    services.push(await server.getPrimaryService(uuid));
-                } catch {
-                    // Service not present on this unit.
-                }
-            }
-        }
-
-        const sortedServices = [...services].sort((a, b) => {
-            const aKnown = BLE_OPTIONAL_SERVICES.includes(a.uuid) ? 0 : 1;
-            const bKnown = BLE_OPTIONAL_SERVICES.includes(b.uuid) ? 0 : 1;
-
-            return aKnown - bKnown;
-        });
-
-        let foundService = null;
-        let foundChar = null;
-
-        for (const service of sortedServices) {
-            if (IGNORED_GENERIC_SERVICES.has(service.uuid)) {
-                continue;
-            }
-
-            const chars = await service.getCharacteristics();
-            const candidate =
-                chars.find((c) => c.properties.writeWithoutResponse) ||
-                chars.find((c) => c.properties.write);
-
-            if (candidate) {
-                foundService = service;
-                foundChar = candidate;
-                break;
-            }
-        }
-
-        if (!foundChar) {
-            target.gatt.disconnect();
-            throw new Error('No writable Bluetooth characteristic found on this printer.');
-        }
-
-        this.mode = 'ble';
-        this.bleDevice = target;
-        this.bleChar = foundChar;
-        const writeMode = foundChar.properties.writeWithoutResponse ? 'writeWithoutResponse' : 'write';
-
-        this.info = {
-            transport: 'Bluetooth',
-            name: target.name || 'Bluetooth thermal printer',
-            manufacturer: '',
-            id: target.id || 'BLE',
-            endpoint: `${foundChar.uuid.slice(0, 8)} (${writeMode})`,
-            serviceUuid: foundService.uuid,
-            characteristicUuid: foundChar.uuid,
-        };
-
-        this.onLog(`Connected via Bluetooth: ${this.info.name}`, 'ok');
-        this.onStatusChange(true, this.info);
-
-        return this.info;
+        return Boolean(this.usbDevice?.opened && this.usbEndpointOut != null);
     }
 
     async connectUsb(device = null) {
@@ -192,62 +38,104 @@ export class ThermalPrinterClient {
         await this.disconnect();
         this.onLog('Requesting USB thermal printer...');
 
-        const target = device || (await navigator.usb.requestDevice({ filters: [] }));
-        await target.open();
+        const stage = async (stageLabel, action) => {
+            try {
+                return await action();
+            } catch (error) {
+                if (error?.name === 'NotFoundError') {
+                    throw error;
+                }
 
-        if (target.configuration === null) {
-            await target.selectConfiguration(1);
-        }
+                throw new Error(`${stageLabel} failed (${error?.name || 'Error'}: ${error?.message || error})`);
+            }
+        };
 
+        const target = device || (await stage('Choosing the USB printer', () => navigator.usb.requestDevice({ filters: [] })));
+        const label = target.productName || 'USB printer';
         let selectedInterface = null;
-        let selectedAltSetting = 0;
         let selectedEndpoint = null;
 
-        for (const iface of target.configuration.interfaces) {
-            const alternates = iface.alternates || [iface.alternate];
+        try {
+            if (!target.opened) {
+                await stage(`Opening ${label}`, () => target.open());
+            }
 
-            for (const alt of alternates) {
-                if (!alt) {
-                    continue;
+            if (target.configuration === null) {
+                const configValue = target.configurations?.[0]?.configurationValue ?? 1;
+                await stage(`Selecting the USB configuration on ${label}`, () => target.selectConfiguration(configValue));
+            }
+
+            // Collect every bulk-OUT candidate, printer-class interfaces first.
+            // A single guessed interface is why some printers (incl. common
+            // 0483:5720 thermal units) failed with "Unable to claim interface".
+            const candidates = [];
+
+            for (const iface of target.configuration.interfaces) {
+                const alternates = iface.alternates || [iface.alternate];
+
+                for (const alt of alternates) {
+                    if (!alt) {
+                        continue;
+                    }
+
+                    const outEp = alt.endpoints.find((ep) => ep.direction === 'out' && ep.type === 'bulk');
+
+                    if (outEp) {
+                        candidates.push({ iface, alt, outEp, isPrinter: alt.interfaceClass === 0x07 });
+                    }
                 }
+            }
 
-                const outEp = alt.endpoints.find((ep) => ep.direction === 'out' && ep.type === 'bulk');
+            candidates.sort((a, b) => Number(b.isPrinter) - Number(a.isPrinter));
 
-                if (!outEp) {
-                    continue;
-                }
+            if (candidates.length === 0) {
+                throw new Error(`No USB bulk OUT endpoint found on ${label}. Check the printer is a USB thermal receipt printer and is switched on.`);
+            }
 
-                if (alt.interfaceClass === 0x07) {
-                    selectedInterface = iface;
-                    selectedAltSetting = alt.alternateSetting;
-                    selectedEndpoint = outEp;
+            let selected = null;
+            let lastClaimError = null;
+
+            for (const candidate of candidates) {
+                const { iface, alt, outEp } = candidate;
+
+                try {
+                    try {
+                        await target.claimInterface(iface.interfaceNumber);
+                    } catch {
+                        // Stale claim from an earlier session in this tab: release, then retry once.
+                        await target.releaseInterface(iface.interfaceNumber).catch(() => {});
+                        await target.claimInterface(iface.interfaceNumber);
+                    }
+
+                    if (alt.alternateSetting !== iface.alternate?.alternateSetting) {
+                        await target
+                            .selectAlternateInterface(iface.interfaceNumber, alt.alternateSetting)
+                            .catch(() => {});
+                    }
+
+                    selected = candidate;
                     break;
-                }
-
-                if (!selectedInterface) {
-                    selectedInterface = iface;
-                    selectedAltSetting = alt.alternateSetting;
-                    selectedEndpoint = outEp;
+                } catch (error) {
+                    lastClaimError = error;
                 }
             }
 
-            if (selectedInterface && selectedInterface.alternate?.interfaceClass === 0x07) {
-                break;
+            if (!selected) {
+                throw new Error(
+                    `Windows would not let Chrome claim the USB interface on ${label} ` +
+                    `(${lastClaimError?.name || 'Error'}: ${lastClaimError?.message || lastClaimError}). ` +
+                    'Close any other tab or program using this printer (including the MayuPrint app), replug the USB cable, then try Connect again.'
+                );
             }
+
+            selectedInterface = selected.iface;
+            selectedEndpoint = selected.outEp;
+        } catch (error) {
+            await target.close().catch(() => {});
+
+            throw error;
         }
 
-        if (!selectedInterface || !selectedEndpoint) {
-            await target.close();
-            throw new Error('No USB bulk OUT endpoint found. If printing fails, install the printer driver for Windows instead.');
-        }
-
-        await target.claimInterface(selectedInterface.interfaceNumber);
-
-        if (selectedAltSetting !== selectedInterface.alternate?.alternateSetting) {
-            await target.selectAlternateInterface(selectedInterface.interfaceNumber, selectedAltSetting);
-        }
-
-        this.mode = 'usb';
         this.usbDevice = target;
         this.usbInterfaceNumber = selectedInterface.interfaceNumber;
         this.usbEndpointOut = selectedEndpoint.endpointNumber;
@@ -275,92 +163,56 @@ export class ThermalPrinterClient {
         return this.info;
     }
 
-    async sendPackets(packets, settings = {}, onProgress = null) {
+    async sendPackets(packets, onProgress = null) {
         if (!this.isConnected()) {
-            throw new Error('Printer is not connected. Connect it with USB or Bluetooth first.');
+            throw new Error('Printer is not connected. Connect the USB printer first.');
         }
 
-        if (this.mode === 'usb') {
-            const totalBytes = packets.reduce((sum, packet) => sum + packet.length, 0);
-            let writtenTotal = 0;
+        const totalBytes = packets.reduce((sum, packet) => sum + packet.length, 0);
+        let writtenTotal = 0;
 
-            for (let i = 0; i < packets.length; i++) {
-                const packet = packets[i];
+        for (let i = 0; i < packets.length; i++) {
+            const packet = packets[i];
 
-                for (let offset = 0; offset < packet.length; offset += USB_CHUNK_SIZE) {
-                    const chunk = packet.subarray(offset, offset + USB_CHUNK_SIZE);
-                    const result = await this.usbDevice.transferOut(this.usbEndpointOut, chunk);
+            for (let offset = 0; offset < packet.length; offset += USB_CHUNK_SIZE) {
+                const chunk = packet.subarray(offset, offset + USB_CHUNK_SIZE);
+                let result;
 
-                    if (result.status !== 'ok') {
-                        throw new Error(`USB transfer error: ${result.status}`);
-                    }
-
-                    writtenTotal += result.bytesWritten;
+                try {
+                    result = await this.usbDevice.transferOut(this.usbEndpointOut, chunk);
+                } catch (error) {
+                    throw new Error(
+                        `Sending to the USB printer failed (${error?.name || 'Error'}: ${error?.message || error}). ` +
+                        'Check the printer is switched on, plugged in, has paper, and is not being used by another tab or program.'
+                    );
                 }
 
-                if (onProgress && totalBytes > 0) {
-                    onProgress(Math.min(100, Math.round((writtenTotal / totalBytes) * 100)));
+                if (result.status !== 'ok') {
+                    throw new Error(`USB transfer error: ${result.status}`);
                 }
 
-                if (i < packets.length - 1) {
-                    await sleep(USB_PACKET_DELAY_MS);
-                }
+                writtenTotal += result.bytesWritten;
             }
 
-            this.onLog(`Sent ${writtenTotal} bytes across ${packets.length} USB packet(s).`, 'ok');
+            if (onProgress && totalBytes > 0) {
+                onProgress(Math.min(100, Math.round((writtenTotal / totalBytes) * 100)));
+            }
 
-            return;
+            if (i < packets.length - 1) {
+                await sleep(USB_PACKET_DELAY_MS);
+            }
         }
 
-        const joined = concatBytes(packets);
-        await this.sendBytes(joined, settings, onProgress);
+        this.onLog(`Sent ${writtenTotal} bytes across ${packets.length} USB packet(s).`, 'ok');
+
+        return writtenTotal;
     }
 
-    async sendBytes(bytes, settings = {}, onProgress = null) {
-        if (!this.isConnected()) {
-            throw new Error('Printer is not connected. Connect it with USB or Bluetooth first.');
-        }
-
-        if (this.mode === 'usb') {
-            await this.sendPackets([bytes], settings, onProgress);
-
-            return;
-        }
-
-        const chunkSize = Math.min(240, Math.max(40, Number(settings.bleChunkSize ?? BLE_CHUNK_SIZE)));
-        const chunkDelay = Math.min(50, Math.max(2, Number(settings.bleChunkDelay ?? BLE_CHUNK_DELAY)));
-        const useNoResponse = Boolean(this.bleChar.properties.writeWithoutResponse);
-
-        for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-            const chunk = bytes.slice(offset, offset + chunkSize);
-
-            if (useNoResponse) {
-                await this.bleChar.writeValueWithoutResponse(chunk);
-            } else {
-                await this.bleChar.writeValueWithResponse(chunk);
-            }
-
-            if (onProgress) {
-                onProgress(Math.min(100, Math.round(((offset + chunk.length) / bytes.length) * 100)));
-            }
-
-            if (offset + chunkSize < bytes.length) {
-                await sleep(chunkDelay);
-            }
-        }
-
-        this.onLog(`Sent ${bytes.length} bytes over Bluetooth.`, 'ok');
+    async sendBytes(bytes) {
+        return this.sendPackets([bytes]);
     }
 
     async disconnect() {
-        if (this.bleDevice) {
-            this.bleDevice.removeEventListener('gattserverdisconnected', this._handleBleDisconnected);
-
-            if (this.bleDevice.gatt?.connected) {
-                this.bleDevice.gatt.disconnect();
-            }
-        }
-
         if (this.usbDevice) {
             try {
                 if (this.usbInterfaceNumber != null) {
@@ -375,20 +227,9 @@ export class ThermalPrinterClient {
             }
         }
 
-        this.mode = null;
-        this.bleDevice = null;
-        this.bleChar = null;
         this.usbDevice = null;
         this.usbInterfaceNumber = null;
         this.usbEndpointOut = null;
-        this.info = null;
-        this.onStatusChange(false, null);
-    }
-
-    _handleBleDisconnected() {
-        this.onLog('Bluetooth printer disconnected.', 'err');
-        this.mode = null;
-        this.bleChar = null;
         this.info = null;
         this.onStatusChange(false, null);
     }
@@ -411,8 +252,10 @@ class ThermalPrinterManager {
     readSaved() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
+            const saved = raw ? JSON.parse(raw) : null;
 
-            return raw ? JSON.parse(raw) : null;
+            // USB only: forget any printer paired over another transport.
+            return saved?.transport === 'USB' ? saved : null;
         } catch {
             return null;
         }
@@ -443,10 +286,7 @@ class ThermalPrinterManager {
             transport: info?.transport || this.saved?.transport || '',
             name: info?.name || this.saved?.name || '',
             paired: Boolean(this.saved),
-            savedTransport: this.saved?.transport || '',
-            bluetoothSupported: Boolean(navigator.bluetooth),
             usbSupported: Boolean(navigator.usb),
-            bluetoothSilentReconnect: Boolean(navigator.bluetooth?.getDevices),
         };
     }
 
@@ -459,11 +299,12 @@ class ThermalPrinterManager {
     }
 
     canReconnect() {
-        return Boolean(this.saved && this.saved.transport === 'USB' && navigator.usb);
+        return Boolean(this.saved && navigator.usb);
     }
 
-    async connect(kind) {
-        const info = kind === 'usb' ? await this.client.connectUsb() : await this.client.connectBle();
+    /** One-click connect: browser picker first time, remembered afterwards. */
+    async connectUsb() {
+        const info = await this.client.connectUsb();
 
         this.remember(info);
         this.emit();
@@ -472,16 +313,16 @@ class ThermalPrinterManager {
     }
 
     /**
-     * WebUSB keeps per-origin permission, so a previously approved printer can
-     * be reopened without a picker. Web Bluetooth has no silent reconnect.
+     * Reopen the remembered printer without a picker. WebUSB keeps the
+     * per-origin permission, so this runs silently on every page.
      */
-    async tryReconnect() {
+    async autoConnect() {
         if (this.client.isConnected()) {
-            return this.status();
+            return true;
         }
 
         if (!this.canReconnect()) {
-            return null;
+            return false;
         }
 
         if (!this._reconnectPromise) {
@@ -490,7 +331,9 @@ class ThermalPrinterManager {
             });
         }
 
-        return this._reconnectPromise;
+        await this._reconnectPromise;
+
+        return this.client.isConnected();
     }
 
     async reconnectUsb() {
@@ -529,68 +372,6 @@ class ThermalPrinterManager {
         }
     }
 
-    /**
-     * Reconnect the remembered printer without a picker.
-     * USB permissions persist. Web Bluetooth's getDevices() is available in
-     * some Chrome versions; when it is not, the operator pairs once per page.
-     */
-    async autoConnect() {
-        if (this.client.isConnected()) {
-            return true;
-        }
-
-        if (!this.saved) {
-            return false;
-        }
-
-        if (this.saved.transport === 'USB') {
-            await this.tryReconnect();
-
-            return this.client.isConnected();
-        }
-
-        if (this.saved.transport === 'Bluetooth' && navigator.bluetooth?.getDevices) {
-            if (!this._bleReconnectPromise) {
-                this._bleReconnectPromise = this.reconnectBle().finally(() => {
-                    this._bleReconnectPromise = null;
-                });
-            }
-
-            await this._bleReconnectPromise;
-
-            return this.client.isConnected();
-        }
-
-        return false;
-    }
-
-    async reconnectBle() {
-        try {
-            const devices = await navigator.bluetooth.getDevices();
-            const match = devices.find((device) => {
-                if (this.saved.id && device.id) {
-                    return device.id === this.saved.id;
-                }
-
-                return Boolean(this.saved.name && device.name === this.saved.name);
-            });
-
-            if (!match) {
-                return null;
-            }
-
-            const info = await this.client.connectBle(match);
-            this.remember(info);
-            this.emit();
-
-            return this.status();
-        } catch (error) {
-            console.debug('[thermal] Bluetooth reconnect failed', error);
-
-            return null;
-        }
-    }
-
     async disconnect() {
         await this.client.disconnect();
         this.emit();
@@ -601,18 +382,16 @@ class ThermalPrinterManager {
             throw new Error('The receipt data was empty.');
         }
 
-        await this.client.sendBytes(bytes, { bleChunkSize: BLE_CHUNK_SIZE, bleChunkDelay: BLE_CHUNK_DELAY });
-
-        return bytes.length;
+        return this.client.sendBytes(bytes);
     }
 
     /**
      * Encode a rendered receipt canvas as ESC/POS raster commands and stream
-     * it to the connected printer.
+     * it to the connected USB printer.
      */
     async printCanvas(canvas, settings = {}) {
         if (!this.client.isConnected()) {
-            throw new Error('Printer is not connected. Open Configuration → Thermal Printer and connect it once.');
+            throw new Error('Printer is not connected. Open Configuration → Thermal Printer and connect the USB printer once.');
         }
 
         const packets = buildEscPosRasterPacketList(canvas, {
@@ -623,10 +402,7 @@ class ThermalPrinterManager {
             trimSpace: true,
         });
 
-        await this.client.sendPackets(packets, {
-            bleChunkSize: BLE_CHUNK_SIZE,
-            bleChunkDelay: BLE_CHUNK_DELAY,
-        });
+        await this.client.sendPackets(packets);
 
         return packets.reduce((total, packet) => total + packet.length, 0);
     }
@@ -660,28 +436,101 @@ class ThermalPrinterManager {
         }
 
         if (!this.client.isConnected()) {
-            throw new Error('Connect a thermal printer first.');
+            throw new Error('Connect the USB printer first.');
         }
 
         return this.printUrl(url);
     }
 
+    /**
+     * Zip app's 4-section diagnostic slip (printEscPosDiagnosticSuite):
+     * 1) native ESC/POS text, 2) GS v 0 512d, 3) GS v 0 576d + ESC J (Zywell),
+     * 4) ESC * column bit-image. Sections that print identify the mode this
+     * printer actually accepts.
+     */
+    async printDiagnosticSuite() {
+        if (!this.client.isConnected()) {
+            await this.autoConnect();
+        }
+
+        if (!this.client.isConnected()) {
+            throw new Error('Connect the USB printer first.');
+        }
+
+        const ascii = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 0x7f);
+        const barCanvas = (w, h) => {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(8, 2, w - 16, 4);
+            ctx.fillRect(8, h - 6, w - 16, 4);
+            ctx.fillRect(8, 2, 4, h - 4);
+            ctx.fillRect(w - 12, 2, 4, h - 4);
+            for (let x = 24; x < w - 24; x += 24) {
+                ctx.fillRect(x, 8, 12, h - 16);
+            }
+
+            return c;
+        };
+        const raster = (w, protocol) => buildEscPosRasterPacketList(barCanvas(w, 24), {
+            protocol,
+            copies: 1,
+            autoCut: false,
+            feedLines: 1,
+            trimSpace: false,
+        });
+
+        const packets = [
+            new Uint8Array([0x1b, 0x40, 0x1c, 0x2e, 0x1b, 0x32]),
+            new Uint8Array([0x1b, 0x61, 0x01, 0x1b, 0x45, 0x01, 0x1d, 0x21, 0x11]),
+            ascii('LABPOS USB PRINTER TEST\n'),
+            new Uint8Array([0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00, 0x1b, 0x61, 0x00]),
+            ascii('------------------------------------------------\n'),
+            ascii('1. NATIVE TEXT: '),
+            new Uint8Array([0x1b, 0x45, 0x01]),
+            ascii('BOLD '),
+            new Uint8Array([0x1b, 0x45, 0x00, 0x1b, 0x2d, 0x01]),
+            ascii('UNDERLINE '),
+            new Uint8Array([0x1b, 0x2d, 0x00, 0x1d, 0x42, 0x01]),
+            ascii(' INVERTED '),
+            new Uint8Array([0x1d, 0x42, 0x00]),
+            ascii('\n\n2. GS v 0 (512d standard bar below):\n'),
+            ...raster(512, 'escpos-512'),
+            ascii('3. GS v 0 (576d Zywell bar below):\n'),
+            ...raster(576, 'escpos-zywell'),
+            ascii('4. ESC * 24-dot bar below:\n'),
+            ...raster(512, 'escpos-escstar'),
+            ascii('------------------------------------------------\n'),
+            new Uint8Array([0x1b, 0x64, 0x04]),
+            new Uint8Array([0x1d, 0x56, 0x01]),
+        ];
+
+        await this.client.sendPackets(packets);
+
+        return packets.reduce((total, packet) => total + packet.length, 0);
+    }
+
     errorMessage(error) {
         const name = error?.name || '';
+        const detail = error?.message || '';
 
         if (name === 'NotFoundError') {
-            return 'Printer selection was cancelled.';
+            return 'Printer selection was cancelled. If your printer was not listed: switch it on, plug the USB cable into this PC (rear port, not a hub), replug it, then click Connect USB printer again.';
         }
 
         if (name === 'SecurityError') {
-            return 'Bluetooth and USB printing need Chrome or Edge on HTTPS or localhost.';
+            return `USB printing needs Chrome or Edge on HTTPS or localhost, and Windows must not be using the printer (${detail}).`;
         }
 
         if (name === 'NetworkError') {
-            return 'The printer could not be reached. Check that it is switched on and still paired.';
+            return `The printer could not be reached (${detail}). Check that it is switched on and plugged in, close any other tab or program using it, then try again.`;
         }
 
-        return error?.message || 'Thermal printing failed.';
+        return detail || 'Thermal printing failed.';
     }
 }
 

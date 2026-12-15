@@ -23,7 +23,7 @@
     </div>
 
     @if ($activeTests === 0)
-        <div class="rounded-[12px] border border-[#ff9f0a]/40 bg-[#ff9f0a]/[0.12] px-5 py-4 text-sm text-[#8a5200] backdrop-blur-xl">
+        <div class="rounded-[12px] border border-[#ff9f0a]/40 bg-[#ff9f0a]/[0.12] px-5 py-4 text-sm text-[#8a5200] backdrop-blur-xl dark:text-[#ffb340]">
             <div class="flex items-start gap-3">
                 <x-icon name="warning" class="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
@@ -87,8 +87,8 @@
                         <div class="group flex flex-1 flex-col items-center gap-2">
                             <div class="relative flex w-full flex-1 items-end">
                                 <div
-                                    class="w-full rounded-t-[6px] bg-[#0071e3] shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-all group-hover:bg-[#0091ff]"
-                                    style="height: {{ max(4, round(($day['total'] / $maxBar) * 100)) }}%"
+                                    class="w-full rounded-t-[6px] shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-all duration-300 group-hover:brightness-110"
+                                    style="height: {{ max(4, round(($day['total'] / $maxBar) * 100)) }}%;background:linear-gradient(180deg,var(--chart-1-hi),var(--chart-1))"
                                     title="{{ $day['date'] }}: {{ $currency }} {{ number_format($day['total'], 2) }}"
                                 ></div>
                             </div>
@@ -107,23 +107,23 @@
                 <h3 class="card-title">Quick access</h3>
             </div>
             <div class="grid gap-2 p-4">
-                <a href="{{ route('billing') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                <a href="{{ route('billing') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)] dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.10] dark:hover:shadow-[0_2px_8px_rgb(0_0_0/0.30)]">
                     <span class="rounded-[9px] bg-gradient-to-b from-[#5ac8fa] to-[#0071e3] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="plus" class="h-5 w-5" /></span>
                     <span><span class="block text-sm font-bold text-slate-800">Create new bill</span><span class="text-xs text-slate-500">Patient + tests in one screen</span></span>
                     <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                 </a>
-                <a href="{{ route('bills.index') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                <a href="{{ route('bills.index') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)] dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.10] dark:hover:shadow-[0_2px_8px_rgb(0_0_0/0.30)]">
                     <span class="rounded-[9px] bg-gradient-to-b from-[#ff9f0a] to-[#ff6b00] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="receipt" class="h-5 w-5" /></span>
                     <span><span class="block text-sm font-bold text-slate-800">Find a bill</span><span class="text-xs text-slate-500">Search, reprint, void</span></span>
                     <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                 </a>
                 @if (auth()->user()->isAdmin())
-                    <a href="{{ route('admin.tests') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                    <a href="{{ route('admin.tests') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)] dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.10] dark:hover:shadow-[0_2px_8px_rgb(0_0_0/0.30)]">
                         <span class="rounded-[9px] bg-gradient-to-b from-[#bf5af2] to-[#8944e8] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="beaker" class="h-5 w-5" /></span>
                         <span><span class="block text-sm font-bold text-slate-800">Manage tests &amp; prices</span><span class="text-xs text-slate-500">Add, reorder, deactivate</span></span>
                         <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />
                     </a>
-                    <a href="{{ route('admin.printer') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)]">
+                    <a href="{{ route('admin.printer') }}" class="flex items-center gap-3 rounded-[10px] border border-black/[0.07] bg-white/60 p-3 transition hover:bg-white hover:shadow-[0_2px_8px_rgb(0_0_0/0.06)] dark:border-white/10 dark:bg-white/[0.06] dark:hover:bg-white/[0.10] dark:hover:shadow-[0_2px_8px_rgb(0_0_0/0.30)]">
                         <span class="rounded-[9px] bg-gradient-to-b from-[#ffd60a] to-[#ff9f0a] p-2 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]"><x-icon name="printer" class="h-5 w-5" /></span>
                         <span><span class="block text-sm font-bold text-slate-800">Printer &amp; settings</span><span class="text-xs text-slate-500">Test print, paper, encoding</span></span>
                         <x-icon name="chevron-right" class="ml-auto h-4 w-4 text-slate-400" />

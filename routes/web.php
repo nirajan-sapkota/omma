@@ -38,12 +38,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/billing', BillingForm::class)->name('billing');
     Route::get('/bills', BillsIndex::class)->name('bills.index');
     Route::get('/bills/{bill}', [BillController::class, 'show'])->name('bills.show');
-    Route::get('/bills/{bill}/receipt', [BillController::class, 'receipt'])->name('bills.receipt');
     Route::post('/bills/{bill}/print', [PrintController::class, 'raw'])->name('bills.print');
     Route::get('/bills/{bill}/escpos', [PrintController::class, 'escpos'])->name('bills.escpos');
     Route::get('/bills/{bill}/receipt-data', [PrintController::class, 'receiptData'])->name('bills.receipt-data');
     Route::post('/bills/{bill}/print-raster', [PrintController::class, 'raster'])->name('bills.print-raster');
-    Route::post('/bills/{bill}/print-log', [PrintController::class, 'logBrowserPrint'])->name('bills.print-log');
+    Route::post('/bills/{bill}/print-log', [PrintController::class, 'logPrint'])->name('bills.print-log');
     Route::get('/bills/{bill}/print-status', [BillController::class, 'printStatus'])->name('bills.print-status');
     Route::get('/profile', Profile::class)->name('profile');
     Route::get('/label-printer', LabelPrinterController::class)->name('label-printer');

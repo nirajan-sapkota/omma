@@ -18,7 +18,7 @@ class PrinterService
 
     /**
      * Send a bill to the configured printer. Returns a structured result so
-     * the UI can explain failures and offer the browser print fallback.
+     * the UI can explain failures.
      */
     public function printBill(Bill $bill, ?PrinterSetting $printer = null): array
     {
@@ -352,7 +352,7 @@ class PrinterService
             return [
                 'ok' => false,
                 'mode' => 'bridge',
-                'message' => 'Print bridge is not running. Start LaboratoryPOS.exe and try again, or use browser printing.',
+                'message' => 'Print bridge is not running. Start LaboratoryPOS.exe and try again.',
             ];
         }
     }
@@ -371,10 +371,5 @@ class PrinterService
         }
 
         return ['online' => false, 'printers' => []];
-    }
-
-    public function browserPrintUrl(Bill $bill): string
-    {
-        return route('bills.receipt', ['bill' => $bill->invoice_number, 'autoprint' => 1]);
     }
 }

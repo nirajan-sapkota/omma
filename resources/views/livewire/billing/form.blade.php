@@ -2,29 +2,24 @@
     @if ($createdBill)
         @php
             $receiptConfig = [
-                'serverUrl' => $createdBill['print_url'],
-                'bytesUrl' => $createdBill['bytes_url'],
                 'dataUrl' => $createdBill['data_url'],
-                'rasterUrl' => $createdBill['raster_url'],
                 'logUrl' => $createdBill['log_url'],
-                'browserUrl' => $createdBill['browser_url'],
                 'autoPrint' => $createdBill['auto_print'],
-                'direct' => $createdBill['direct_print'],
             ];
         @endphp
 
         <div
             class="mx-auto max-w-3xl"
-            x-data='receiptPanel({{ Illuminate\Support\Js::from($receiptConfig) }})'
+            x-data="receiptPanel({{ Illuminate\Support\Js::from($receiptConfig) }})"
             x-init="init()"
         >
             <div class="card overflow-hidden">
-                <div class="border-b border-black/[0.07] bg-white/40 p-8 text-center">
+                <div class="border-b border-black/[0.07] bg-white/40 p-8 text-center dark:border-white/10 dark:bg-white/[0.05]">
                     <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-[#32d74b] to-[#1d9e46] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_8px_20px_rgb(20_140_60/0.35)]">
                         <x-icon name="check" class="h-8 w-8" />
                     </div>
-                    <h2 class="mt-4 text-2xl font-semibold tracking-tight text-[#1d1d1f]">Bill generated successfully</h2>
-                    <p class="mt-1 text-sm text-[#6e6e73]">Invoice {{ $createdBill['invoice'] }} &middot; {{ $createdBill['currency'] }} {{ number_format($createdBill['total'], 2) }}</p>
+                    <h2 class="mt-4 text-2xl font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">Bill generated successfully</h2>
+                    <p class="mt-1 text-sm text-[#6e6e73] dark:text-[#a1a1a6]">Invoice {{ $createdBill['invoice'] }} &middot; {{ $createdBill['currency'] }} {{ number_format($createdBill['total'], 2) }}</p>
                 </div>
 
                 <div class="space-y-5 p-6">
@@ -48,15 +43,10 @@
                         Receipts use the printer saved in <strong>Configuration → Thermal Printer</strong>. USB printers reconnect automatically, so there is no print dialog and no need to connect before every bill.
                     </p>
 
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <button type="button" class="btn-primary py-3 text-base" x-on:click="printNow()" x-bind:disabled="printing">
-                            <x-icon name="printer" class="h-5 w-5" />
-                            <span x-text="printing ? 'Printing...' : 'Print receipt'"></span>
-                        </button>
-                        <a :href="config.browserUrl" target="_blank" class="btn-secondary py-3 text-base">
-                            <x-icon name="print" class="h-5 w-5" /> Browser print
-                        </a>
-                    </div>
+                    <button type="button" class="btn-primary w-full py-3 text-base" x-on:click="printNow(true)" x-bind:disabled="printing">
+                        <x-icon name="printer" class="h-5 w-5" />
+                        <span x-text="printing ? 'Printing...' : 'Print receipt'"></span>
+                    </button>
 
                     <div class="grid gap-3 sm:grid-cols-3">
                         <a href="{{ $createdBill['view_url'] }}" class="btn-secondary">
@@ -162,7 +152,7 @@
                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
                                 @endforeach
                             </select>
-                            <span class="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-500 ring-1 ring-slate-200">
+                            <span class="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-500 ring-1 ring-slate-200 dark:bg-white/[0.08] dark:ring-white/10">
                                 {{ $this->tests->count() }} active tests
                             </span>
                             @if (count($this->selectedIds) > 0)
@@ -245,14 +235,14 @@
             <aside class="min-w-0">
                 <div class="sticky top-20 space-y-4">
                     <div class="card overflow-hidden">
-                        <div class="flex items-center justify-between border-b border-black/[0.08] bg-white/50 px-5 py-3.5">
+                        <div class="flex items-center justify-between border-b border-black/[0.08] bg-white/50 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.04]">
                             <div>
-                                <h2 class="text-[13px] font-semibold tracking-tight text-[#1d1d1f]">Bill summary</h2>
-                                <p class="text-[11.5px] text-[#86868b]">Updates automatically</p>
+                                <h2 class="text-[13px] font-semibold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">Bill summary</h2>
+                                <p class="text-[11.5px] text-[#86868b] dark:text-[#98989f]">Updates automatically</p>
                             </div>
                             <div class="text-right">
-                                <p class="text-[22px] font-semibold leading-none tracking-tight text-[#1d1d1f]">{{ $this->billableCount }}</p>
-                                <p class="mt-1 text-[10.5px] font-medium uppercase tracking-wide text-[#86868b]">Billed tests</p>
+                                <p class="text-[22px] font-semibold leading-none tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">{{ $this->billableCount }}</p>
+                                <p class="mt-1 text-[10.5px] font-medium uppercase tracking-wide text-[#86868b] dark:text-[#98989f]">Billed tests</p>
                             </div>
                         </div>
 
@@ -284,26 +274,6 @@
                                 <span class="font-bold text-slate-800">{{ $currency }} <span class="tabular-nums">{{ number_format($this->subtotal, 2) }}</span></span>
                             </div>
 
-                            <div class="grid grid-cols-[110px_1fr] gap-2">
-                                <select class="select py-2 text-xs" wire:model.live="discount_type" aria-label="Discount type">
-                                    <option value="none">No discount</option>
-                                    <option value="fixed">Fixed</option>
-                                    <option value="percent">Percent</option>
-                                </select>
-                                <div class="relative">
-                                    <input type="number" step="0.01" min="0" class="input py-2 pr-9 text-sm" wire:model.live.debounce.250ms="discount_value" @disabled($discount_type === 'none') placeholder="0.00" aria-label="Discount value">
-                                    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-bold text-slate-400">{{ $discount_type === 'percent' ? '%' : $currency }}</span>
-                                </div>
-                            </div>
-                            @error('discount_value') <p class="text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
-
-                            @if ($this->discountAmount > 0)
-                                <div class="flex items-center justify-between text-sm text-emerald-700">
-                                    <span>Discount</span>
-                                    <span class="font-bold">- {{ $currency }} {{ number_format($this->discountAmount, 2) }}</span>
-                                </div>
-                            @endif
-
                             <div class="flex items-end justify-between border-t border-dashed border-slate-300 pt-3">
                                 <div>
                                     <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Grand total</p>
@@ -312,32 +282,15 @@
                                 <p class="text-3xl font-semibold tracking-tight text-brand-800">{{ $currency }} {{ number_format($this->grandTotal, 2) }}</p>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label class="label" for="payment_method">Payment</label>
-                                    <select id="payment_method" class="select py-2 text-sm" wire:model.live="payment_method">
-                                        <option value="cash">Cash</option>
-                                        <option value="card">Card</option>
-                                        <option value="online">Online</option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="label" for="payment_status">Status</label>
-                                    <select id="payment_status" class="select py-2 text-sm" wire:model.live="payment_status">
-                                        <option value="paid">Paid</option>
-                                        <option value="unpaid">Unpaid</option>
-                                        <option value="partial">Partial</option>
-                                    </select>
-                                </div>
+                            <div>
+                                <label class="label" for="payment_method">Payment</label>
+                                <select id="payment_method" class="select py-2 text-sm" wire:model.live="payment_method">
+                                    <option value="cash">Cash</option>
+                                    <option value="card">Card</option>
+                                    <option value="online">Online</option>
+                                    <option value="other">Other</option>
+                                </select>
                             </div>
-
-                            @if ($payment_status === 'partial')
-                                <div>
-                                    <label class="label" for="paid_amount">Amount received</label>
-                                    <input id="paid_amount" type="number" step="0.01" min="0" class="input py-2 text-sm" wire:model.blur="paid_amount">
-                                </div>
-                            @endif
 
                             <div>
                                 <label class="label" for="notes">Notes <span class="text-slate-400">(optional)</span></label>
@@ -362,7 +315,7 @@
                         </div>
                     </div>
 
-                    <div class="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-[11px] leading-relaxed text-slate-500">
+                    <div class="rounded-xl border border-slate-200 bg-white/60 px-4 py-3 text-[11px] leading-relaxed text-slate-500 dark:bg-white/[0.04]">
                         <p class="font-bold text-slate-600">Performed-only billing</p>
                         <p class="mt-1">Only <strong>Performed</strong> ticks add money to the bill.</p>
                     </div>

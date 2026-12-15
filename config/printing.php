@@ -9,8 +9,7 @@ return [
     |
     | The desktop launcher starts PrintBridge.exe on the local machine. The
     | bridge forwards raw ESC/POS jobs to a Windows printer, serial port or
-    | network printer. When the bridge is unavailable the application falls
-    | back to browser printing.
+    | network printer.
     |
     */
 

@@ -1,22 +1,15 @@
 @component('layouts.app', ['title' => 'Bill '.$bill->invoice_number])
     @php
         $currency = $company->currency_symbol ?: 'Rs.';
-        $printerSetting = app(\App\Services\SettingsService::class)->printer();
-        $direct = in_array($printerSetting->connection_type, ['windows', 'network', 'serial'], true);
         $money = fn ($value) => $currency.' '.number_format((float) $value, 2);
         $printConfig = [
-            'serverUrl' => route('bills.print', $bill),
-            'bytesUrl' => route('bills.escpos', $bill),
             'dataUrl' => route('bills.receipt-data', $bill),
-            'rasterUrl' => route('bills.print-raster', $bill),
             'logUrl' => route('bills.print-log', $bill),
-            'browserUrl' => route('bills.receipt', $bill),
-            'direct' => $direct,
             'autoPrint' => false,
         ];
     @endphp
 
-    <div class="mx-auto max-w-5xl space-y-5" x-data='thermalPrintPanel({{ Illuminate\Support\Js::from($printConfig) }})'>
+    <div class="mx-auto max-w-5xl space-y-5" x-data="thermalPrintPanel({{ Illuminate\Support\Js::from($printConfig) }})">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <a href="{{ route('bills.index') }}" class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-brand-700">
@@ -33,13 +26,10 @@
                 <p class="text-sm text-slate-500">{{ $bill->billed_at?->format('l, d F Y \a\t H:i') }} &middot; created by {{ $bill->user?->name ?? 'Unknown' }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" class="btn-primary" x-on:click="printNow()" x-bind:disabled="printing">
+                <button type="button" class="btn-primary" x-on:click="printNow(true)" x-bind:disabled="printing">
                     <x-icon name="printer" class="h-4 w-4" />
                     <span x-text="printing ? 'Printing...' : 'Print receipt'"></span>
                 </button>
-                <a href="{{ route('bills.receipt', $bill) }}" target="_blank" class="btn-secondary">
-                    <x-icon name="print" class="h-4 w-4" /> Browser print
-                </a>
             </div>
         </div>
 
@@ -47,7 +37,7 @@
             <span x-text="message"></span>
         </div>
 
-        <div class="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:bg-white/[0.06] sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-2 text-sm">
                 <span class="h-2.5 w-2.5 rounded-full" :class="thermal.connected ? 'bg-emerald-500' : 'bg-slate-300'"></span>
                 <span class="font-semibold text-slate-700" x-text="thermal.connected ? (thermal.name + ' via ' + thermal.transport) : (thermal.paired ? (thermal.name + ' (' + thermal.transport + ') ready') : 'Printer saved in Configuration')"></span>

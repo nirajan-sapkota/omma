@@ -1,7 +1,5 @@
 @php
     $currency = $company->currency_symbol ?: 'Rs.';
-    $printerSetting = app(\App\Services\SettingsService::class)->printer();
-    $printDirect = in_array($printerSetting->connection_type, ['windows', 'network', 'serial'], true);
 @endphp
 
 <div class="space-y-5">
@@ -106,26 +104,19 @@
                                     <a href="{{ route('bills.show', $bill) }}" class="btn-ghost btn-sm" title="View bill">
                                         <x-icon name="eye" class="h-4 w-4" />
                                     </a>
-                                    <a href="{{ route('bills.receipt', $bill) }}" target="_blank" class="btn-ghost btn-sm" title="Open browser receipt">
-                                        <x-icon name="print" class="h-4 w-4" />
-                                    </a>
                                     <div
-                                        x-data='thermalPrintPanel({{ Illuminate\Support\Js::from([
-                                            'serverUrl' => route('bills.print', $bill),
-                                            'bytesUrl' => route('bills.escpos', $bill),
+                                        x-data="thermalPrintPanel({{ Illuminate\Support\Js::from([
                                             'dataUrl' => route('bills.receipt-data', $bill),
-                                            'rasterUrl' => route('bills.print-raster', $bill),
                                             'logUrl' => route('bills.print-log', $bill),
-                                            'browserUrl' => route('bills.receipt', $bill),
-                                            'direct' => $printDirect,
                                             'autoPrint' => false,
-                                        ]) }})'
+                                            'label' => $bill->invoice_number,
+                                        ]) }})"
                                         class="relative"
                                     >
-                                        <button type="button" class="btn-ghost btn-sm" x-on:click="printNow()" x-bind:disabled="printing" title="Reprint on thermal printer">
+                                        <button type="button" class="btn-ghost btn-sm" x-on:click="askPrint()" x-bind:disabled="printing" title="Reprint on thermal printer">
                                             <x-icon name="printer" class="h-4 w-4" />
                                         </button>
-                                        <p x-show="message" x-cloak x-text="message" class="absolute right-0 top-full z-20 mt-1 w-64 rounded-lg border bg-white px-2 py-1 text-left text-[11px] font-medium shadow-lg" :class="ok ? 'border-emerald-200 text-emerald-700' : 'border-rose-200 text-rose-700'"></p>
+                                        <p x-show="message" x-cloak x-text="message" class="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-lg border bg-white px-3 py-2 text-left text-xs font-medium shadow-lg dark:border-white/10 dark:bg-[#3a3a3c]" :class="ok ? 'border-emerald-200 text-emerald-700 dark:text-emerald-300' : (messageType === 'error' ? 'border-rose-200 text-rose-700 dark:text-rose-300' : 'border-sky-200 text-sky-800 dark:text-sky-300')"></p>
                                     </div>
                                     @if (auth()->user()->isAdmin() && ! $bill->isVoided())
                                         <button type="button" wire:click="openVoid({{ $bill->id }})" class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" title="Cancel bill">

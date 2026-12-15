@@ -9,6 +9,15 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sign in &middot; {{ $company->name }}</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+    <script>
+        // Apply the saved (or OS) theme before first paint to avoid a flash.
+        try {
+            var savedTheme = localStorage.getItem('labpos-theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @keyframes login-rise {
@@ -27,10 +36,11 @@
 </head>
 <body class="mac-wallpaper min-h-screen antialiased">
     {{-- macOS menu bar --}}
-    <div class="mac-menubar fixed inset-x-0 top-0 z-20 flex h-8 items-center gap-2 border-b border-black/[0.06] px-4 text-[12.5px] text-[#1d1d1f]">
+    <div class="mac-menubar fixed inset-x-0 top-0 z-20 flex h-8 items-center gap-2 border-b border-black/[0.06] px-4 text-[12.5px] text-[#1d1d1f] dark:border-white/10 dark:text-[#f5f5f7]">
         <span class="font-semibold tracking-tight">{{ $company->name }}</span>
-        <span class="hidden text-[#6e6e73] sm:inline">Laboratory POS</span>
-        <span class="ml-auto flex items-center gap-3 text-[#3a3a3c]">
+        <span class="hidden text-[#6e6e73] dark:text-[#a1a1a6] sm:inline">Laboratory POS</span>
+        <span class="ml-auto flex items-center gap-3 text-[#3a3a3c] dark:text-[#d6d6db]">
+            <x-theme-toggle class="theme-toggle-sm" />
             <x-icon name="wifi" class="h-4 w-4" />
             <span id="login-clock" class="font-medium tabular-nums"></span>
         </span>
@@ -40,13 +50,13 @@
         <div class="login-rise w-full max-w-[420px]">
             {{-- Sign-in window --}}
             <div class="mac-window overflow-hidden">
-                <div class="relative flex h-11 items-center border-b border-black/[0.07] bg-white/40 px-4">
+                <div class="relative flex h-11 items-center border-b border-black/[0.07] bg-white/40 px-4 dark:border-white/10 dark:bg-white/[0.05]">
                     <span class="traffic-lights" aria-hidden="true">
                         <span class="traffic-light bg-[#ff5f57]"></span>
                         <span class="traffic-light bg-[#febc2e]"></span>
                         <span class="traffic-light bg-[#28c840]"></span>
                     </span>
-                    <span class="pointer-events-none absolute inset-x-0 text-center text-[13px] font-semibold text-[#3a3a3c]">Sign In</span>
+                    <span class="pointer-events-none absolute inset-x-0 text-center text-[13px] font-semibold text-[#3a3a3c] dark:text-[#d6d6db]">Sign In</span>
                 </div>
 
                 <div class="p-7 sm:p-8" style="padding-top: 1.75rem;">
@@ -54,19 +64,19 @@
                         <div class="flex h-16 w-16 items-center justify-center rounded-[16px] bg-gradient-to-b from-[#4aa3ff] to-[#0071e3] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_8px_20px_rgb(0_90_180/0.35)]">
                             <x-icon name="beaker" class="h-8 w-8" />
                         </div>
-                        <h1 class="mt-4 text-[19px] font-semibold leading-tight tracking-tight text-[#1d1d1f]">{{ $company->name }}</h1>
-                        <p class="mt-1 text-[13px] text-[#6e6e73]">Welcome back. Sign in to continue.</p>
+                        <h1 class="mt-4 text-[19px] font-semibold leading-tight tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">{{ $company->name }}</h1>
+                        <p class="mt-1 text-[13px] text-[#6e6e73] dark:text-[#a1a1a6]">Welcome back. Sign in to continue.</p>
                     </div>
 
                     @if (session('status'))
-                        <div role="status" aria-live="polite" class="mt-6 flex items-start gap-2.5 rounded-[10px] border border-[#30d158]/40 bg-[#dcf7e3]/80 px-4 py-3 text-[13px] font-medium text-[#146c2e]">
+                        <div role="status" aria-live="polite" class="mt-6 flex items-start gap-2.5 rounded-[10px] border border-[#30d158]/40 bg-[#dcf7e3]/80 px-4 py-3 text-[13px] font-medium text-[#146c2e] dark:border-[#30d158]/35 dark:bg-[#30d158]/[0.14] dark:text-[#7ee2a3]">
                             <x-icon name="check" class="mt-px h-4 w-4 shrink-0" />
                             <span>{{ session('status') }}</span>
                         </div>
                     @endif
 
                     @if ($errors->any())
-                        <div role="alert" class="mt-6 flex items-start gap-2.5 rounded-[10px] border border-[#ff3b30]/35 bg-[#ffe4e1]/80 px-4 py-3 text-[13px] font-medium text-[#b91c1c]">
+                        <div role="alert" class="mt-6 flex items-start gap-2.5 rounded-[10px] border border-[#ff3b30]/35 bg-[#ffe4e1]/80 px-4 py-3 text-[13px] font-medium text-[#b91c1c] dark:border-[#ff453a]/35 dark:bg-[#ff453a]/[0.14] dark:text-[#ffb3ad]">
                             <x-icon name="warning" class="mt-px h-4 w-4 shrink-0" />
                             <span>{{ $errors->first() }}</span>
                         </div>
@@ -115,7 +125,7 @@
                                 <button
                                     type="button"
                                     data-password-toggle="password"
-                                    class="absolute inset-y-1 right-1 flex w-9 items-center justify-center rounded-lg text-[#86868b] transition hover:bg-black/[0.05] hover:text-[#0071e3]"
+                                    class="absolute inset-y-1 right-1 flex w-9 items-center justify-center rounded-lg text-[#86868b] transition hover:bg-black/[0.05] hover:text-[#0071e3] dark:hover:bg-white/10 dark:hover:text-[#409cff]"
                                     aria-label="Show password"
                                     aria-pressed="false"
                                 >
@@ -130,7 +140,7 @@
                             </div>
                         </div>
 
-                        <label class="flex cursor-pointer select-none items-center gap-2.5 text-[13px] text-[#3a3a3c]">
+                        <label class="flex cursor-pointer select-none items-center gap-2.5 text-[13px] text-[#3a3a3c] dark:text-[#d6d6db]">
                             <input type="checkbox" name="remember" value="1" class="h-4 w-4 cursor-pointer rounded accent-[#0071e3]">
                             Keep me signed in on this computer
                         </label>
@@ -141,7 +151,7 @@
                         </button>
                     </form>
 
-                    <div class="mt-6 flex items-start gap-2.5 rounded-[10px] bg-[rgb(120_120_128/0.10)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#6e6e73]">
+                    <div class="mt-6 flex items-start gap-2.5 rounded-[10px] bg-[rgb(120_120_128/0.10)] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#6e6e73] dark:text-[#a1a1a6]">
                         <x-icon name="clipboard" class="mt-px h-4 w-4 shrink-0 text-[#86868b]" />
                         <span>On logout, an Excel audit workbook is generated and emailed to the administrator automatically.</span>
                     </div>
@@ -150,13 +160,13 @@
 
             {{-- Widget-style feature pills --}}
             <div class="mt-5 hidden flex-wrap justify-center gap-2 sm:flex">
-                <span class="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/45 px-3.5 py-2 text-[12px] font-medium text-[#3a3a3c] shadow-[0_2px_8px_rgb(31_38_71/0.08)] backdrop-blur-xl">
+                <span class="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/45 px-3.5 py-2 text-[12px] font-medium text-[#3a3a3c] shadow-[0_2px_8px_rgb(31_38_71/0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.08] dark:text-[#e8e8ed] dark:shadow-[0_2px_8px_rgb(0_0_0/0.25)]">
                     <x-icon name="receipt" class="h-4 w-4 text-[#0071e3]" /> Thermal receipts &amp; reprints
                 </span>
-                <span class="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/45 px-3.5 py-2 text-[12px] font-medium text-[#3a3a3c] shadow-[0_2px_8px_rgb(31_38_71/0.08)] backdrop-blur-xl">
+                <span class="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/45 px-3.5 py-2 text-[12px] font-medium text-[#3a3a3c] shadow-[0_2px_8px_rgb(31_38_71/0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.08] dark:text-[#e8e8ed] dark:shadow-[0_2px_8px_rgb(0_0_0/0.25)]">
                     <x-icon name="check" class="h-4 w-4 text-[#28a745]" /> Performed tracking
                 </span>
-                <span class="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/45 px-3.5 py-2 text-[12px] font-medium text-[#3a3a3c] shadow-[0_2px_8px_rgb(31_38_71/0.08)] backdrop-blur-xl">
+                <span class="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/45 px-3.5 py-2 text-[12px] font-medium text-[#3a3a3c] shadow-[0_2px_8px_rgb(31_38_71/0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.08] dark:text-[#e8e8ed] dark:shadow-[0_2px_8px_rgb(0_0_0/0.25)]">
                     <x-icon name="shield" class="h-4 w-4 text-[#bf5af2]" /> Audit trail on logout
                 </span>
             </div>

@@ -52,9 +52,9 @@ class PrintController extends Controller
     }
 
     /**
-     * Audit a receipt printed from the browser thermal printer.
+     * Audit a receipt printed on the USB thermal printer.
      */
-    public function logBrowserPrint(Bill $bill, Request $request): JsonResponse
+    public function logPrint(Bill $bill, Request $request): JsonResponse
     {
         $data = $request->validate([
             'transport' => ['nullable', 'string', 'max:20'],
@@ -65,7 +65,7 @@ class PrintController extends Controller
         $this->audit->log(
             'bill.printed',
             'printing',
-            'Receipt printed via browser '.$transport.' for '.$bill->invoice_number,
+            'Receipt printed via '.$transport.' for '.$bill->invoice_number,
             ['transport' => $transport],
             $bill
         );
@@ -215,9 +215,7 @@ class PrintController extends Controller
             $bill
         );
 
-        return response()->json($result + [
-            'browser_url' => $this->printer->browserPrintUrl($bill),
-        ]);
+        return response()->json($result);
     }
 
     public function test(Request $request): JsonResponse

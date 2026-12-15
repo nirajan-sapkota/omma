@@ -98,8 +98,9 @@ class BillingService
 
                 $grandTotal = round(max(0, $subtotal - $discountAmount), 2);
 
-                $paymentStatus = in_array($data['payment_status'] ?? 'paid', ['paid', 'unpaid', 'partial'], true)
-                    ? $data['payment_status']
+                $requestedPaymentStatus = $data['payment_status'] ?? 'paid';
+                $paymentStatus = in_array($requestedPaymentStatus, ['paid', 'unpaid', 'partial'], true)
+                    ? $requestedPaymentStatus
                     : 'paid';
 
                 $patient = $this->resolvePatient($data);

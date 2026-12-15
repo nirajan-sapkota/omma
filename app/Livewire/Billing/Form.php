@@ -36,15 +36,7 @@ class Form extends Component
     /** @var array<int, int|string> */
     public array $performed = [];
 
-    public string $discount_type = 'none';
-
-    public $discount_value = 0;
-
     public string $payment_method = 'cash';
-
-    public string $payment_status = 'paid';
-
-    public $paid_amount = 0;
 
     public string $payment_reference = '';
 
@@ -66,11 +58,7 @@ class Form extends Component
             'patient_age' => ['nullable', 'integer', 'min:0', 'max:130'],
             'patient_sex' => ['nullable', 'in:Male,Female,Other'],
             'date' => ['required', 'date'],
-            'discount_type' => ['required', 'in:none,fixed,percent'],
-            'discount_value' => ['numeric', 'min:0', 'max:1000000'],
             'payment_method' => ['required', 'in:cash,card,online,other'],
-            'payment_status' => ['required', 'in:paid,unpaid,partial'],
-            'paid_amount' => ['numeric', 'min:0', 'max:1000000'],
             'payment_reference' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
@@ -151,21 +139,9 @@ class Form extends Component
     }
 
     #[Computed]
-    public function discountAmount(): float
-    {
-        [, , $amount] = app(BillingService::class)->resolveDiscount(
-            $this->discount_type,
-            $this->discount_value,
-            $this->subtotal
-        );
-
-        return $amount;
-    }
-
-    #[Computed]
     public function grandTotal(): float
     {
-        return round(max(0, $this->subtotal - $this->discountAmount), 2);
+        return round(max(0, $this->subtotal), 2);
     }
 
     #[Computed]
@@ -178,20 +154,6 @@ class Form extends Component
     public function performedCount(): int
     {
         return collect($this->selectedLines)->where('performed', true)->count();
-    }
-
-    public function updatedDiscountType(): void
-    {
-        if ($this->discount_type === 'none') {
-            $this->discount_value = 0;
-        }
-    }
-
-    public function updatedDiscountValue(): void
-    {
-        if ($this->discount_type === 'percent' && (float) $this->discount_value > 100) {
-            $this->discount_value = 100;
-        }
     }
 
     public function togglePerformed(int $testId): void
@@ -272,11 +234,7 @@ class Form extends Component
                 'patient_age' => $this->patient_age === '' ? null : (int) $this->patient_age,
                 'patient_sex' => $this->patient_sex ?: null,
                 'date' => $this->date,
-                'discount_type' => $this->discount_type,
-                'discount_value' => $this->discount_value,
                 'payment_method' => $this->payment_method,
-                'payment_status' => $this->payment_status,
-                'paid_amount' => $this->paid_amount,
                 'payment_reference' => $this->payment_reference ?: null,
                 'notes' => $this->notes ?: null,
                 'items' => $items,
@@ -297,17 +255,12 @@ class Form extends Component
             'total' => (float) $bill->grand_total,
             'currency' => $settings->currencySymbol(),
             'auto_print' => (bool) $printerSettings->auto_print,
-            'direct_print' => in_array($printerSettings->connection_type, ['windows', 'network', 'serial'], true),
-            'print_url' => route('bills.print', $bill),
-            'bytes_url' => route('bills.escpos', $bill),
             'data_url' => route('bills.receipt-data', $bill),
-            'raster_url' => route('bills.print-raster', $bill),
             'log_url' => route('bills.print-log', $bill),
-            'browser_url' => $printer->browserPrintUrl($bill),
             'view_url' => route('bills.show', $bill),
         ];
 
-        $this->reset(['patient_name', 'patient_phone', 'patient_address', 'patient_age', 'patient_sex', 'performed', 'discount_type', 'discount_value', 'notes', 'paid_amount', 'payment_reference']);
+        $this->reset(['patient_name', 'patient_phone', 'patient_address', 'patient_age', 'patient_sex', 'performed', 'notes', 'payment_reference']);
         $this->date = Carbon::today()->toDateString();
         $this->dispatch('focus-patient');
     }

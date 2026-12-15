@@ -43,6 +43,11 @@ class ThermalPrintingTest extends TestCase
         $response->assertHeader('Content-Type', 'application/octet-stream');
         $this->assertStringStartsWith("\x1b\x40", $response->getContent());
         $this->assertStringContainsString($bill->invoice_number, $response->getContent());
+        // The ESC/POS text receipt copies the browser receipt layout:
+        // single Payment row, no TEST/AMOUNT table header.
+        $this->assertStringContainsString('CASH / PAID', $response->getContent());
+        $this->assertStringNotContainsString('AMOUNT', $response->getContent());
+        $this->assertStringContainsString('Printed ', $response->getContent());
     }
 
     public function test_operators_cannot_download_the_test_receipt_bytes(): void
@@ -66,7 +71,7 @@ class ThermalPrintingTest extends TestCase
         $this->assertStringContainsString('THERMAL PRINTER TEST', $response->getContent());
     }
 
-    public function test_browser_printed_receipts_are_written_to_the_audit_log(): void
+    public function test_thermal_prints_are_written_to_the_audit_log(): void
     {
         $user = User::factory()->create(['active' => true]);
         $bill = $this->makeBill($user);
@@ -82,6 +87,16 @@ class ThermalPrintingTest extends TestCase
         ]);
     }
 
+    public function test_browser_receipt_page_is_removed(): void
+    {
+        $user = User::factory()->create(['active' => true]);
+        $bill = $this->makeBill($user);
+
+        $this->actingAs($user)
+            ->get('/bills/'.$bill->invoice_number.'/receipt')
+            ->assertNotFound();
+    }
+
     public function test_browser_connection_type_is_not_dispatched_to_the_server(): void
     {
         $printer = new PrinterSetting(['connection_type' => 'browser']);
@@ -92,17 +107,21 @@ class ThermalPrintingTest extends TestCase
         $this->assertSame('browser', $result['mode']);
     }
 
-    public function test_printer_settings_page_offers_the_browser_thermal_printer(): void
+    public function test_printer_settings_page_offers_one_click_usb_thermal_setup(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'active' => true]);
 
         $this->actingAs($admin)
             ->get(route('admin.printer'))
             ->assertOk()
-            ->assertSee('Bills print to')
-            ->assertSee('Browser thermal printer')
-            ->assertSee('Connect USB')
-            ->assertSee('Browser (BLE/USB)');
+            ->assertSee('Connect USB printer')
+            ->assertSee('Run 4-mode diagnostic')
+            ->assertSee('80 mm Receipt')
+            ->assertSee('58 mm Mini Receipt')
+            ->assertDontSee('Bluetooth')
+            ->assertDontSee('Label printer')
+            ->assertDontSee('Browser (BLE/USB)')
+            ->assertDontSee('Print bridge');
     }
 
     public function test_receipt_data_endpoint_returns_the_browser_receipt_layout_values(): void
@@ -202,24 +221,30 @@ class ThermalPrintingTest extends TestCase
             ->assertJson(['ok' => true]);
     }
 
-    public function test_printer_settings_can_save_a_label_printer_choice(): void
+    public function test_printer_settings_save_the_usb_thermal_receipt_choice(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'active' => true]);
 
+        PrinterSetting::create([
+            'connection_type' => 'windows',
+            'bill_target' => 'label',
+            'paper_width' => 80,
+        ]);
+
         Livewire::actingAs($admin)
             ->test(PrinterSettings::class)
-            ->set('bill_target', 'label')
-            ->set('label_printer_name', 'LABEL-QUEUE')
-            ->set('label_width_mm', '100')
-            ->set('label_media', 'continuous')
+            ->set('paper_width', '58')
+            ->set('auto_print', true)
             ->call('save')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('printer_settings', [
-            'bill_target' => 'label',
-            'label_printer_name' => 'LABEL-QUEUE',
-            'label_width_mm' => 100,
+            'connection_type' => 'browser',
+            'bill_target' => 'thermal',
+            'paper_width' => 58,
         ]);
+
+        $this->assertTrue(PrinterSetting::current()->auto_print);
     }
 
     public function test_label_printer_link_is_hidden_from_the_sidebar(): void

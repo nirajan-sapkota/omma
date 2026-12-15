@@ -17,7 +17,10 @@ class ReceiptService
 
         $esc = EscPosBuilder::forPaper((int) $printer->paper_width, $printer->encoding)
             ->initialize()
-            ->density((int) $printer->density);
+            // Same init sequence as the proven diagnostic slip: ESC @, cancel
+            // Chinese mode (FS .), default line spacing (ESC 2). No density
+            // command — the diagnostic raster/text paths don't send one.
+            ->raw("\x1c\x2e\x1b\x32");
 
         if ($printer->print_logo && $company->logo_path) {
             $logo = storage_path('app/public/'.$company->logo_path);
@@ -27,7 +30,7 @@ class ReceiptService
         }
 
         $esc->align('center')
-            ->bold()->size(2)->line($company->name)->size(1)->bold(false);
+            ->bold()->size(2)->line(strtoupper($company->name))->size(1)->bold(false);
 
         if ($company->receipt_header) {
             foreach (preg_split('/\r\n|\r|\n/', $company->receipt_header) as $line) {
@@ -84,16 +87,11 @@ class ReceiptService
         $esc->leftRight('Operator:', $bill->user?->name ?? 'N/A');
         $esc->separator();
 
-        $esc->bold()->leftRight('TEST', 'AMOUNT')->bold(false);
-        $esc->separator();
-
         foreach ($bill->items as $item) {
-            $marker = $item->is_billed ? '' : ' [NOT BILLED]';
-            $esc->line($item->test_name.$marker);
-            $esc->leftRight(
-                '  '.($item->test_code ?: 'LAB').'   P:'.($item->performed ? 'Y' : 'N'),
-                number_format((float) $item->unit_price, 2)
-            );
+            $marker = $item->is_billed ? '' : ' (not billed)';
+            $esc->bold()->line($item->test_name.$marker)->bold(false);
+            $esc->line('  '.($item->test_code ?: 'LAB').' · Performed: '.($item->performed ? 'Yes' : 'No'));
+            $esc->leftRight('', number_format((float) $item->unit_price, 2));
         }
 
         $esc->separator()
@@ -108,8 +106,7 @@ class ReceiptService
 
         $esc->separator()
             ->bold()->size(2)->leftRight($company->currency_symbol.' TOTAL:', number_format((float) $bill->grand_total, 2))->size(1)->bold(false)
-            ->leftRight('Payment:', strtoupper($bill->payment_method))
-            ->leftRight('Status:', strtoupper($bill->payment_status))
+            ->leftRight('Payment:', strtoupper((string) $bill->payment_method).' / '.strtoupper((string) $bill->payment_status))
             ->separator();
 
         $billableCount = $bill->items->where('is_billed', true)->count();
@@ -130,6 +127,7 @@ class ReceiptService
 
         $esc->line('')
             ->line('Thank you. Get well soon!')
+            ->line('Printed '.now()->format($dateFormat.' H:i'))
             ->feed(2);
 
         if ($printer->open_drawer) {
@@ -148,7 +146,7 @@ class ReceiptService
 
         $esc = EscPosBuilder::forPaper((int) $printer->paper_width, $printer->encoding)
             ->initialize()
-            ->density((int) $printer->density)
+            ->raw("\x1c\x2e\x1b\x32")
             ->align('center')
             ->bold()->size(2)->line($company->name)->size(1)->bold(false)
             ->line('THERMAL PRINTER TEST')
