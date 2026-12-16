@@ -126,7 +126,7 @@ class ReceiptService
         }
 
         $esc->line('')
-            ->line('Thank you. Get well soon!')
+            ->line('Thank you.')
             ->line('Printed '.now()->format($dateFormat.' H:i'))
             ->feed(2);
 
