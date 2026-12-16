@@ -145,8 +145,8 @@ class LogoutReportService
         $report->update(['recipients' => implode(', ', $recipients)]);
 
         try {
-            if (! $this->mailConfigurator->apply($email)) {
-                throw new \RuntimeException('SMTP host is not configured.');
+            if (! $this->mailConfigurator->apply()) {
+                throw new \RuntimeException('SMTP is not configured in .env (MAIL_HOST / MAIL_MAILER).');
             }
 
             Mail::to($recipients)->send(new LogoutReportMail(
@@ -154,8 +154,8 @@ class LogoutReportService
                 $user,
                 $summary,
                 $report->file_path,
-                $email->from_address ?: config('mail.from.address'),
-                $email->from_name ?: config('mail.from.name'),
+                config('mail.from.address'),
+                config('mail.from.name'),
             ));
 
             $report->update([

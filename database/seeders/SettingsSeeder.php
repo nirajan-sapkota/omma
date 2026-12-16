@@ -47,14 +47,12 @@ class SettingsSeeder extends Seeder
         }
 
         if (! EmailSetting::query()->exists()) {
+            // SMTP server itself lives in .env (MAIL_*); this row only
+            // controls whether/when report email is sent, and to whom.
             EmailSetting::create([
                 'enabled' => false,
                 'send_on_logout' => true,
                 'recipients' => ['admin@labpos.local'],
-                'from_address' => 'no-reply@labpos.local',
-                'from_name' => 'Laboratory POS',
-                'smtp_port' => 587,
-                'smtp_encryption' => 'tls',
             ]);
         }
     }

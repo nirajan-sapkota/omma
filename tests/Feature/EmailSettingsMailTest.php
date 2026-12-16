@@ -41,13 +41,11 @@ class EmailSettingsMailTest extends TestCase
         ]);
     }
 
-    public function test_mail_configurator_falls_back_to_env_smtp_when_db_host_empty(): void
+    public function test_mail_configurator_uses_env_smtp(): void
     {
         $this->configureEnvSmtp();
 
-        $settings = new EmailSetting;
-
-        $applied = app(MailConfigurator::class)->apply($settings);
+        $applied = app(MailConfigurator::class)->apply();
 
         $this->assertTrue($applied);
         $this->assertSame('smtp', config('mail.default'));
@@ -60,34 +58,28 @@ class EmailSettingsMailTest extends TestCase
         $this->assertSame('env-from@gmail.com', config('mail.from.address'));
     }
 
-    public function test_mail_configurator_prefers_db_smtp_over_env(): void
+    public function test_mail_configurator_ignores_db_smtp_settings(): void
     {
         $this->configureEnvSmtp();
 
-        $settings = new EmailSetting([
-            'from_address' => 'db-from@example.com',
-            'from_name' => 'DB Sender',
+        EmailSetting::current()->update([
             'smtp_host' => 'mail.example.com',
             'smtp_port' => 465,
             'smtp_username' => 'db-user',
             'smtp_encryption' => 'ssl',
+            'from_address' => 'db-from@example.com',
         ]);
-        $settings->smtp_password = 'db-pass';
 
-        $applied = app(MailConfigurator::class)->apply($settings);
+        $applied = app(MailConfigurator::class)->apply();
 
         $this->assertTrue($applied);
-        $this->assertSame('mail.example.com', config('mail.mailers.smtp.host'));
-        $this->assertSame(465, config('mail.mailers.smtp.port'));
-        $this->assertSame('ssl', config('mail.mailers.smtp.encryption'));
-        $this->assertSame('smtps', config('mail.mailers.smtp.scheme'));
-        $this->assertSame('db-user', config('mail.mailers.smtp.username'));
-        $this->assertSame('db-pass', config('mail.mailers.smtp.password'));
-        $this->assertSame('db-from@example.com', config('mail.from.address'));
-        $this->assertSame('DB Sender', config('mail.from.name'));
+        $this->assertSame('smtp.gmail.com', config('mail.mailers.smtp.host'));
+        $this->assertSame(587, config('mail.mailers.smtp.port'));
+        $this->assertSame('env-user@gmail.com', config('mail.mailers.smtp.username'));
+        $this->assertSame('env-from@gmail.com', config('mail.from.address'));
     }
 
-    public function test_mail_configurator_does_not_apply_without_smtp_host_or_env_smtp(): void
+    public function test_mail_configurator_does_not_apply_without_env_smtp(): void
     {
         config([
             'mail.default' => 'log',
@@ -95,7 +87,7 @@ class EmailSettingsMailTest extends TestCase
             'mail.mailers.smtp.port' => 2525,
         ]);
 
-        $applied = app(MailConfigurator::class)->apply(new EmailSetting);
+        $applied = app(MailConfigurator::class)->apply();
 
         $this->assertFalse($applied);
     }
@@ -122,7 +114,7 @@ class EmailSettingsMailTest extends TestCase
         $this->assertSame('Operator Logout Audit - Operator One - 2026-01-02 03:04', $envelope->subject);
     }
 
-    public function test_admin_test_email_sends_via_env_fallback_when_db_host_empty(): void
+    public function test_admin_test_email_sends_via_env_smtp(): void
     {
         $this->configureEnvSmtp();
         Mail::fake();
@@ -133,11 +125,29 @@ class EmailSettingsMailTest extends TestCase
             ->test(EmailSettings::class)
             ->set('enabled', false)
             ->set('recipients', 'admin@example.com')
-            ->set('smtp_host', '')
             ->call('sendTest')
             ->assertSet('testOk', true)
             ->assertSet('testMessage', 'Test email sent to admin@example.com.');
         // Mail::raw() is a no-op under Mail::fake() (not recorded as a
         // mailable), so the sent outcome is asserted via testOk above.
+    }
+
+    public function test_admin_can_save_logout_tick_marks_and_recipients(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'active' => true]);
+
+        Livewire::actingAs($admin)
+            ->test(EmailSettings::class)
+            ->set('enabled', true)
+            ->set('send_on_logout', true)
+            ->set('recipients', "admin@example.com\nowner@example.com")
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $email = EmailSetting::current();
+
+        $this->assertTrue($email->enabled);
+        $this->assertTrue($email->send_on_logout);
+        $this->assertSame(['admin@example.com', 'owner@example.com'], $email->recipients);
     }
 }

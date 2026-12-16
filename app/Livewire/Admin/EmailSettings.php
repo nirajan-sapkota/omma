@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Admin;
 
-use App\Models\EmailSetting;
 use App\Services\AuditLogger;
 use App\Services\MailConfigurator;
 use App\Services\SettingsService;
@@ -10,7 +9,7 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Title('Email & SMTP')]
+#[Title('Email Reports')]
 class EmailSettings extends Component
 {
     public bool $enabled = false;
@@ -18,22 +17,6 @@ class EmailSettings extends Component
     public bool $send_on_logout = true;
 
     public string $recipients = '';
-
-    public string $from_address = '';
-
-    public string $from_name = '';
-
-    public string $smtp_host = '';
-
-    public string $smtp_port = '587';
-
-    public string $smtp_username = '';
-
-    public string $smtp_password = '';
-
-    public string $smtp_encryption = 'tls';
-
-    public bool $hasStoredPassword = false;
 
     public string $testMessage = '';
 
@@ -46,13 +29,6 @@ class EmailSettings extends Component
         $this->enabled = $email->enabled;
         $this->send_on_logout = $email->send_on_logout;
         $this->recipients = implode("\n", $email->recipients ?? []);
-        $this->from_address = (string) $email->from_address;
-        $this->from_name = (string) $email->from_name;
-        $this->smtp_host = (string) $email->smtp_host;
-        $this->smtp_port = (string) ($email->smtp_port ?: 587);
-        $this->smtp_username = (string) $email->smtp_username;
-        $this->smtp_encryption = $email->smtp_encryption ?: 'tls';
-        $this->hasStoredPassword = filled($email->smtp_password);
     }
 
     protected function rules(): array
@@ -61,13 +37,6 @@ class EmailSettings extends Component
             'enabled' => ['boolean'],
             'send_on_logout' => ['boolean'],
             'recipients' => ['nullable', 'string', 'max:2000'],
-            'from_address' => ['nullable', 'email', 'max:160'],
-            'from_name' => ['nullable', 'string', 'max:160'],
-            'smtp_host' => ['nullable', 'required_if:enabled,true', 'string', 'max:160'],
-            'smtp_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'smtp_username' => ['nullable', 'string', 'max:160'],
-            'smtp_password' => ['nullable', 'string', 'max:500'],
-            'smtp_encryption' => ['required', 'in:none,tls,ssl'],
         ];
     }
 
@@ -84,61 +53,27 @@ class EmailSettings extends Component
 
         $email = $settings->email();
 
-        $data = [
+        $email->update([
             'enabled' => $this->enabled,
             'send_on_logout' => $this->send_on_logout,
             'recipients' => $recipients,
-            'from_address' => $this->from_address ?: null,
-            'from_name' => $this->from_name ?: null,
-            'smtp_host' => $this->smtp_host ?: null,
-            'smtp_port' => (int) $this->smtp_port,
-            'smtp_username' => $this->smtp_username ?: null,
-            'smtp_encryption' => $this->smtp_encryption,
-        ];
-
-        if ($this->smtp_password !== '') {
-            $data['smtp_password'] = $this->smtp_password;
-        }
-
-        $email->update($data);
+        ]);
         $settings->forget();
 
-        $this->smtp_password = '';
-        $this->hasStoredPassword = filled($email->fresh()->smtp_password);
-
-        $audit->log('email.updated', 'settings', 'SMTP and logout email settings updated', [
+        $audit->log('email.updated', 'settings', 'Logout email settings updated', [
             'enabled' => $this->enabled,
+            'send_on_logout' => $this->send_on_logout,
             'recipients' => $recipients,
-            'host' => $this->smtp_host,
         ], $email);
 
         $this->dispatch('notify', message: 'Email settings saved.', type: 'success');
     }
 
-    public function sendTest(MailConfigurator $configurator, SettingsService $settings, AuditLogger $audit): void
+    public function sendTest(MailConfigurator $configurator, AuditLogger $audit): void
     {
         $this->validate();
 
-        $email = $settings->email();
-        $draft = new EmailSetting([
-            'enabled' => true,
-            'send_on_logout' => $this->send_on_logout,
-            'recipients' => $this->parseRecipients(),
-            'from_address' => $this->from_address ?: null,
-            'from_name' => $this->from_name ?: null,
-            'smtp_host' => $this->smtp_host,
-            'smtp_port' => (int) $this->smtp_port,
-            'smtp_username' => $this->smtp_username ?: null,
-            'smtp_encryption' => $this->smtp_encryption,
-        ]);
-
-        if ($this->smtp_password !== '') {
-            $draft->smtp_password = $this->smtp_password;
-        } elseif ($email->smtp_password) {
-            $draft->smtp_password = $email->smtp_password;
-        }
-
-        $recipients = $draft->recipientList();
+        $recipients = $this->parseRecipients();
         $target = $recipients[0] ?? auth()->user()?->email;
 
         if (! $target) {
@@ -149,8 +84,8 @@ class EmailSettings extends Component
         }
 
         try {
-            if (! $configurator->apply($draft)) {
-                throw new \RuntimeException('SMTP host is empty.');
+            if (! $configurator->apply()) {
+                throw new \RuntimeException('SMTP is not configured in .env (MAIL_HOST / MAIL_MAILER).');
             }
 
             Mail::raw(
