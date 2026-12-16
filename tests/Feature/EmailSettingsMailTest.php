@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class EmailSettingsMailTest extends TestCase
@@ -239,6 +240,14 @@ class EmailSettingsMailTest extends TestCase
                 && $mail->hasTo('accounts@example.com')
                 && (float) ($mail->summary['day_billed'] ?? 0) === 40000.0
                 && str_contains($mail->envelope()->subject, 'Total Collected: Rs. 40,000.00'));
+
+            // Excel contains sales analytics + sales records only (no audit logs).
+            $workbook = IOFactory::load($report->file_path);
+            try {
+                $this->assertSame(['Summary', 'Transactions', 'Bills'], $workbook->getSheetNames());
+            } finally {
+                $workbook->disconnectWorksheets();
+            }
         } finally {
             if ($report->file_path && file_exists($report->file_path)) {
                 unlink($report->file_path);

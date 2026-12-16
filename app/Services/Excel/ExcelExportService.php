@@ -22,26 +22,26 @@ class ExcelExportService
     }
 
     /**
-     * Build the complete logout audit workbook and return its absolute path.
+     * Build the logout sales report workbook (analytics + sales records)
+     * and return its absolute path. No audit log sheet is included.
      */
     public function logoutReport(
         UserSession $session,
         User $user,
         array $summary,
-        $bills,
-        $auditLogs
+        $bills
     ): string {
         $spreadsheet = new Spreadsheet;
         $spreadsheet->getProperties()
             ->setCreator('Laboratory POS')
-            ->setTitle('Operator Audit Report - '.$user->name)
-            ->setDescription('Automatic logout audit report');
+            ->setTitle('Operator Sales Report - '.$user->name)
+            ->setDescription('Automatic logout sales report');
 
         $summarySheet = $spreadsheet->getActiveSheet();
         $summarySheet->setTitle('Summary');
 
         $rows = [
-            ['Laboratory POS - Operator Session Audit Report', null],
+            ['Laboratory POS - Operator Sales Report', null],
             [null, null],
             ['Session information', null],
             ['Operator', $user->name],
@@ -52,7 +52,7 @@ class ExcelExportService
             ['Session duration', $session->durationForHumans],
             ['Session ID', $session->uuid],
             [null, null],
-            ['Billing statistics', null],
+            ['Sales analytics', null],
             ['Total patients registered', $summary['patients'] ?? 0],
             ['Total bills generated', $summary['bills'] ?? 0],
             ['Total tests performed', $summary['performed'] ?? 0],
@@ -84,7 +84,6 @@ class ExcelExportService
         $summarySheet->freezePane('A2');
 
         $this->transactionSheet($spreadsheet, $bills);
-        $this->auditSheet($spreadsheet, $auditLogs);
         $this->billSummarySheet($spreadsheet, $bills);
 
         return $this->save($spreadsheet, 'logout-reports', $this->safeName($user->username).'-'.$session->uuid);
@@ -207,40 +206,6 @@ class ExcelExportService
         ];
 
         foreach ($widths as $column => $width) {
-            $sheet->getColumnDimension($column)->setWidth($width);
-        }
-    }
-
-    protected function auditSheet(Spreadsheet $spreadsheet, $auditLogs): void
-    {
-        $sheet = $spreadsheet->createSheet();
-        $sheet->setTitle('Audit Log');
-
-        $headers = ['Date & Time', 'Operator', 'Action', 'Module', 'Description', 'Details'];
-
-        $rows = [];
-        foreach ($auditLogs as $log) {
-            $rows[] = [
-                $log->created_at?->format('Y-m-d H:i:s'),
-                $log->user_name,
-                $log->action,
-                $log->module,
-                $log->description,
-                $log->meta ? json_encode($log->meta, JSON_UNESCAPED_SLASHES) : null,
-            ];
-        }
-
-        if ($rows === []) {
-            $rows[] = ['No audit entries were recorded during this session.', null, null, null, null, null];
-        }
-
-        $sheet->fromArray($headers, null, 'A1');
-        $sheet->fromArray($rows, null, 'A2');
-
-        $lastRow = max(2, count($rows) + 1);
-        $this->styleTable($sheet, 'A1:F'.$lastRow, 6);
-
-        foreach (['A' => 20, 'B' => 22, 'C' => 24, 'D' => 15, 'E' => 60, 'F' => 60] as $column => $width) {
             $sheet->getColumnDimension($column)->setWidth($width);
         }
     }

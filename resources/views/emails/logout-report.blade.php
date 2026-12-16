@@ -38,8 +38,8 @@
                             <p style="margin:0 0 14px 0;font-size:14px;">Dear Administrator,</p>
                             <p style="margin:0 0 18px 0;font-size:14px;line-height:1.65;color:#334155;">
                                 Following the logout of <strong style="color:#0f2a3d;">{{ $user->name }}</strong>, please find below the formal
-                                billing summary for <strong style="color:#0f2a3d;">{{ $dayDateLabel }}</strong>. The detailed audit
-                                workbook for this session is attached to this email for your kind reference.
+                                billing summary for <strong style="color:#0f2a3d;">{{ $dayDateLabel }}</strong>. The detailed sales
+                                report workbook for this session is attached to this email for your kind reference.
                             </p>
 
                             {{-- Total collected today --}}
@@ -82,7 +82,7 @@
                             </table>
 
                             <p style="margin:20px 0 0 0;font-size:12px;line-height:1.65;color:#64748b;">
-                                The attached Excel workbook contains the Summary, Transactions, Bills, and Audit Log sheets for this session,
+                                The attached Excel workbook contains the Summary (sales analytics), Transactions, and Bills (sales records) sheets for this session,
                                 and is retained locally under <span style="color:#334155;">storage/app/logout-reports</span> even if email delivery fails.
                             </p>
                             <p style="margin:18px 0 0 0;font-size:13px;line-height:1.6;color:#334155;">

@@ -35,6 +35,6 @@ class LogoutController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', 'You have been logged out. The audit report has been generated.');
+        return redirect()->route('login')->with('status', 'You have been logged out. The sales report has been generated.');
     }
 }

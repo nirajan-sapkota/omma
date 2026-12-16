@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Mail\LogoutReportMail;
-use App\Models\AuditLog;
 use App\Models\Bill;
 use App\Models\EmailSetting;
 use App\Models\LogoutReport;
@@ -26,7 +25,7 @@ class LogoutReportService
     ) {}
 
     /**
-     * Close the operator session and generate / email the audit workbook.
+     * Close the operator session and generate / email the sales report workbook.
      * Safe to call more than once per session: a unique report row and the
      * session logout timestamp prevent duplicate reports.
      */
@@ -68,7 +67,7 @@ class LogoutReportService
         }
 
         // Wait for any in-flight billing transaction of this operator to
-        // finish before reading the data for the audit workbook.
+        // finish before reading the data for the sales report workbook.
         $lock = Cache::lock('billing:user:'.$user->id, 60);
         try {
             $lock->block(10);
@@ -79,14 +78,9 @@ class LogoutReportService
         try {
             $summary = $this->buildSummary($session, $user);
             $bills = $this->sessionBills($session, $user);
-            $auditLogs = AuditLog::query()
-                ->where('user_id', $user->id)
-                ->whereBetween('created_at', [$session->login_at, $session->logout_at])
-                ->orderBy('created_at')
-                ->get();
 
             $this->excel->setCurrency($this->settings->company()->currency ?: 'NPR');
-            $path = $this->excel->logoutReport($session, $user, $summary, $bills, $auditLogs);
+            $path = $this->excel->logoutReport($session, $user, $summary, $bills);
 
             $report->update([
                 'file_path' => $path,
