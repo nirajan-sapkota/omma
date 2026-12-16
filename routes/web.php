@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\BillController;
+use App\Http\Controllers\CompanyFaviconController;
 use App\Http\Controllers\CompanyLogoController;
 use App\Http\Controllers\LabelPrinterController;
 use App\Http\Controllers\PrintController;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn () => redirect()->route('dashboard'));
 
 Route::get('/branding/logo', [CompanyLogoController::class, 'show'])->name('company.logo');
+Route::get('/branding/favicon', [CompanyFaviconController::class, 'show'])->name('company.favicon');
 Route::get('/health', fn () => response()->json(['ok' => true, 'time' => now()->toIso8601String()]));
 
 Route::middleware('guest')->group(function () {

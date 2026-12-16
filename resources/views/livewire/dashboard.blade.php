@@ -16,6 +16,7 @@
         $axisMax = $nice * $magnitude;
     }
     $axisTicks = [0.0, 0.25, 0.5, 0.75, 1.0];
+    $peakDay = collect($week)->sortByDesc('total')->first();
 
     $formatAxisMoney = function ($value) use ($currency) {
         if ($value >= 1000) {
@@ -107,23 +108,37 @@
                     <h3 class="card-title">Revenue &middot; last 7 days</h3>
                     <p class="text-xs text-slate-500">Completed bills only</p>
                 </div>
-                <span class="badge-green">Live from database</span>
+                @if ($rawMax > 0)
+                    <span class="badge-blue">Peak {{ $formatMoney($rawMax) }} &middot; {{ \Illuminate\Support\Carbon::parse($peakDay['date'])->format('D d M') }}</span>
+                @else
+                    <span class="badge-green">Live from database</span>
+                @endif
             </div>
             <div class="p-5">
                 <style>
-                    /* Dashboard revenue chart: plain CSS (no build step).
+                    /* Dashboard revenue chart: plain CSS (no build step),
+                       styled after macOS grouped windows / vibrancy materials:
+                       frosted inset panel, hairline grid, pill-shaped
+                       system-blue bars with a top highlight like macOS buttons.
                        Dates run down the vertical (Y) axis, money across
                        the horizontal (X) axis -- one row per day, the bar
                        length is proportional to that day's revenue. */
-                    .dash-chart { --dc-date: 5.9rem; --dc-value: 7rem; }
+                    .dash-chart { --dc-date: 5.9rem; --dc-value: 7rem; padding: 12px; border: 1px solid rgb(0 0 0 / .07); border-radius: 10px; background: rgb(255 255 255 / .45); box-shadow: inset 0 1px 0 rgb(255 255 255 / .65), 0 1px 2px rgb(16 16 20 / .04); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+                    .dark .dash-chart { background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .09); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 1px 2px rgb(0 0 0 / .25); }
                     .dash-chart-row { display: flex; align-items: center; gap: .5rem; }
-                    .dash-chart-headrow { margin-bottom: 4px; }
-                    .dash-chart-axis-title { flex: 0 0 var(--dc-date); text-align: right; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--color-slate-400); }
+                    .dash-chart-headrow { margin-bottom: 6px; }
+                    .dash-chart-axis-title { flex: 0 0 var(--dc-date); text-align: right; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-slate-400); }
                     .dash-chart-flex { flex: 1 1 auto; min-width: 0; }
-                    .dash-chart-date { flex: 0 0 var(--dc-date); text-align: right; font-size: 11px; font-weight: 600; color: var(--color-slate-600); white-space: nowrap; }
-                    .dash-chart-plot { flex: 1 1 auto; min-width: 0; height: 26px; border-left: 1px solid var(--chart-grid); background-color: var(--chart-track); background-image: linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)); background-size: 1px 100%; background-repeat: no-repeat; background-position: 25% 0, 50% 0, 75% 0, 100% 0; }
-                    .dash-chart-bar { height: 14px; margin: 6px 0; border-radius: 0 6px 6px 0; background: linear-gradient(90deg, var(--chart-1), var(--chart-1-hi)); transition: width .3s ease; }
-                    .dash-chart-value { flex: 0 0 var(--dc-value); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .dash-chart-date { flex: 0 0 var(--dc-date); text-align: right; font-size: 11px; font-weight: 500; color: var(--color-slate-500); white-space: nowrap; }
+                    .dash-chart-date-today { font-weight: 700; color: var(--color-slate-900); }
+                    .dash-chart-date-today::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--chart-1); margin-right: 5px; vertical-align: 1px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .4); }
+                    .dash-chart-plot { flex: 1 1 auto; min-width: 0; height: 28px; overflow: hidden; border-radius: 6px; border-left: 1px solid var(--chart-grid); background-color: var(--chart-track); background-image: linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)); background-size: 1px 100%; background-repeat: no-repeat; background-position: 25% 0, 50% 0, 75% 0, 100% 0; }
+                    .dash-chart-bar { height: 12px; margin: 8px 0; border-radius: 999px; background: linear-gradient(180deg, var(--chart-1-hi), var(--chart-1)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(0 40 90 / .12), 0 1px 2px rgb(0 60 120 / .18); animation: dash-chart-grow .55s cubic-bezier(.22, 1, .36, 1) both; transition: filter .15s ease, opacity .15s ease; }
+                    .dash-chart-bar:hover { filter: brightness(1.08); }
+                    .dash-chart-bar-dim { opacity: .45; }
+                    .dash-chart-bar-dim:hover { opacity: .75; }
+                    @keyframes dash-chart-grow { from { width: 0; } }
+                    .dash-chart-value { flex: 0 0 var(--dc-value); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-slate-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                     .dash-chart-ticks { flex: 1 1 auto; min-width: 0; position: relative; height: 18px; border-top: 1px solid var(--chart-grid); }
                     .dash-chart-tick { position: absolute; top: 3px; transform: translateX(-50%); font-size: 10px; color: var(--color-slate-400); white-space: nowrap; font-variant-numeric: tabular-nums; }
                     .dash-chart-tick-first { transform: none; }
@@ -142,10 +157,10 @@
 
                     @foreach ($week as $day)
                         <div class="dash-chart-row">
-                            <div class="dash-chart-date">{{ \Illuminate\Support\Carbon::parse($day['date'])->format('D d M') }}</div>
+                            <div class="dash-chart-date {{ $loop->last ? 'dash-chart-date-today' : '' }}">{{ \Illuminate\Support\Carbon::parse($day['date'])->format('D d M') }}</div>
                             <div class="dash-chart-plot">
                                 <div
-                                    class="dash-chart-bar"
+                                    class="dash-chart-bar {{ $rawMax > 0 && $day['total'] < $rawMax ? 'dash-chart-bar-dim' : '' }}"
                                     style="width: {{ round(($day['total'] / $axisMax) * 100, 1) }}%"
                                     title="{{ \Illuminate\Support\Carbon::parse($day['date'])->format('d M Y') }}: {{ $formatMoney($day['total']) }}"
                                 ></div>

@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Admin;
 
-use App\Models\CompanyDetail;
 use App\Services\AuditLogger;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Storage;
@@ -47,6 +46,12 @@ class CompanySettings extends Component
 
     public string $logoPath = '';
 
+    public $favicon = null;
+
+    public bool $removeFavicon = false;
+
+    public string $faviconPath = '';
+
     public function mount(SettingsService $settings): void
     {
         $company = $settings->company();
@@ -65,6 +70,7 @@ class CompanySettings extends Component
         $this->timezone = $company->timezone ?: 'Asia/Kathmandu';
         $this->billing_rule = $company->billing_rule ?: 'performed';
         $this->logoPath = (string) $company->logo_path;
+        $this->faviconPath = (string) $company->favicon_path;
     }
 
     protected function rules(): array
@@ -84,6 +90,7 @@ class CompanySettings extends Component
             'timezone' => ['required', 'timezone'],
             'billing_rule' => ['required', 'in:performed,verified,either'],
             'logo' => ['nullable', 'image', 'max:2048'],
+            'favicon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,ico,svg,webp', 'max:1024'],
         ];
     }
 
@@ -129,6 +136,21 @@ class CompanySettings extends Component
             $this->removeLogo = false;
         }
 
+        if ($this->favicon) {
+            $newFaviconPath = $this->favicon->store('branding', 'public');
+            if ($company->favicon_path) {
+                Storage::disk('public')->delete($company->favicon_path);
+            }
+            $data['favicon_path'] = $newFaviconPath;
+            $this->faviconPath = $newFaviconPath;
+            $this->favicon = null;
+        } elseif ($this->removeFavicon && $company->favicon_path) {
+            Storage::disk('public')->delete($company->favicon_path);
+            $data['favicon_path'] = null;
+            $this->faviconPath = '';
+            $this->removeFavicon = false;
+        }
+
         $company->update($data);
         $settings->forget();
 
@@ -148,6 +170,12 @@ class CompanySettings extends Component
     {
         $this->removeLogo = true;
         $this->logo = null;
+    }
+
+    public function removeFaviconNow(): void
+    {
+        $this->removeFavicon = true;
+        $this->favicon = null;
     }
 
     public function render(SettingsService $settings)

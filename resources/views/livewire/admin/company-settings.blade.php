@@ -24,7 +24,7 @@
                     <div class="sm:col-span-2">
                         <label class="label">Logo</label>
                         <div class="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
-                            @if ($logo)
+                            @if ($logo && (! method_exists($logo, 'isPreviewable') || $logo->isPreviewable()))
                                 <img src="{{ $logo->temporaryUrl() }}" alt="New logo preview" class="h-16 w-16 rounded-lg object-contain ring-1 ring-slate-200">
                             @elseif ($logoPath && ! $removeLogo)
                                 <img src="{{ route('company.logo') }}?v={{ md5($logoPath) }}" alt="Company logo" class="h-16 w-16 rounded-lg bg-white object-contain p-1 ring-1 ring-slate-200">
@@ -40,6 +40,28 @@
                                 <button type="button" class="btn-secondary btn-sm" wire:click="removeLogoNow" wire:confirm="Remove the company logo?">Remove</button>
                             @endif
                             <div wire:loading wire:target="logo" class="text-xs font-semibold text-brand-700">Uploading...</div>
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="label">Favicon</label>
+                        <div class="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
+                            @if ($favicon && (! method_exists($favicon, 'isPreviewable') || $favicon->isPreviewable()))
+                                <img src="{{ $favicon->temporaryUrl() }}" alt="New favicon preview" class="h-16 w-16 rounded-lg object-contain ring-1 ring-slate-200">
+                            @elseif ($faviconPath && ! $removeFavicon)
+                                <img src="{{ route('company.favicon') }}?v={{ md5($faviconPath) }}" alt="Company favicon" class="h-16 w-16 rounded-lg bg-white object-contain p-1 ring-1 ring-slate-200">
+                            @else
+                                <div class="flex h-16 w-16 items-center justify-center rounded-lg bg-white text-slate-300 ring-1 ring-slate-200"><x-icon name="beaker" class="h-8 w-8" /></div>
+                            @endif
+                            <div class="flex-1">
+                                <input type="file" id="favicon" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-brand-800 dark:file:bg-[#0a84ff] dark:hover:file:bg-[#2f97ff]" wire:model="favicon" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,.ico">
+                                <p class="mt-1 text-[11px] text-slate-500">PNG/ICO/SVG up to 1 MB, square image recommended (32&times;32 or 64&times;64). Shown in the browser tab, bookmarks and home-screen shortcuts.</p>
+                                @error('favicon') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            </div>
+                            @if ($faviconPath && ! $removeFavicon)
+                                <button type="button" class="btn-secondary btn-sm" wire:click="removeFaviconNow" wire:confirm="Remove the company favicon?">Remove</button>
+                            @endif
+                            <div wire:loading wire:target="favicon" class="text-xs font-semibold text-brand-700">Uploading...</div>
                         </div>
                     </div>
 
