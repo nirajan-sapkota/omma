@@ -12,7 +12,7 @@ class PrinterSettings extends Component
 {
     public string $paper_width = '80';
 
-    public bool $auto_print = false;
+    public bool $auto_print = true;
 
     public function mount(SettingsService $settings): void
     {

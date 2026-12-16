@@ -52,12 +52,14 @@ function thermalPanel(config = {}) {
             const manager = window.LabPosThermal;
 
             if (!manager?.status().paired) {
-                return;
+                return Promise.resolve(false);
             }
 
-            manager.autoConnect().then(() => {
+            return manager.autoConnect().then(() => {
                 this.thermal = manager.status();
-            });
+
+                return this.thermal.connected;
+            }).catch(() => false);
         },
 
         async connectUsb() {
@@ -150,8 +152,25 @@ function thermalPrintPanel(config) {
         this.bindThermalStatus();
         this.autoReconnect();
 
-        if (this.config.autoPrint) {
-            setTimeout(() => this.printNow(), 600);
+        // A newly generated bill prints automatically (see Billing\Form::save).
+        // Run once per panel: Livewire morphing can re-run init(), and the
+        // guard + printing flag together prevent a duplicate receipt. The
+        // delay only lets Alpine bind the message area; printNow itself
+        // awaits the USB reconnect instead of racing a fixed timer.
+        if (this.config.autoPrint && !this._autoPrintStarted) {
+            this._autoPrintStarted = true;
+            this._autoPrintTimer = setTimeout(() => this.printNow(true, true), 300);
+        }
+    };
+
+    panel.destroy = function () {
+        if (this._autoPrintTimer) {
+            clearTimeout(this._autoPrintTimer);
+            this._autoPrintTimer = null;
+        }
+
+        if (this._statusHandler) {
+            window.removeEventListener('labpos-thermal', this._statusHandler);
         }
     };
 
@@ -192,7 +211,7 @@ function thermalPrintPanel(config) {
         return this.printNow(true);
     };
 
-    panel.printNow = async function (allowPicker = false) {
+    panel.printNow = async function (allowPicker = false, fromAutoPrint = false) {
         if (this.printing) {
             return;
         }
@@ -208,11 +227,24 @@ function thermalPrintPanel(config) {
             // for the USB picker; fetching/rendering afterwards is fine.
             const manager = window.LabPosThermal;
 
+            if (!manager) {
+                this.message = 'The thermal printer module failed to load. Hard-refresh the page (Ctrl+F5) and try Print receipt again.';
+                this.messageType = 'error';
+
+                return;
+            }
+
             if (!manager.isConnected()) {
                 await manager.autoConnect();
             }
 
-            if (!manager.isConnected() && allowPicker) {
+            // Automatic prints open the picker only when this browser has
+            // never paired a printer; a paired-but-off printer gets a clear
+            // error instead of a picker dialog on every bill. Manual clicks
+            // may always open the picker.
+            const mayOpenPicker = allowPicker && (!fromAutoPrint || !manager.status().paired);
+
+            if (!manager.isConnected() && mayOpenPicker) {
                 this.message = 'Choose your USB thermal printer in the browser dialog...';
                 this.messageType = 'info';
 
@@ -256,7 +288,7 @@ function thermalPrintPanel(config) {
             this.message = 'Receipt printed on the thermal printer.';
             this.messageType = 'success';
         } catch (error) {
-            this.message = window.LabPosThermal.errorMessage(error);
+            this.message = window.LabPosThermal?.errorMessage(error) || error?.message || 'Thermal printing failed.';
             this.messageType = 'error';
         } finally {
             this.printing = false;

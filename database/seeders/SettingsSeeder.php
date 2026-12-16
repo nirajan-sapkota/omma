@@ -40,7 +40,7 @@ class SettingsSeeder extends Seeder
                 'label_media' => 'continuous',
                 'encoding' => 'CP437',
                 'density' => 8,
-                'auto_print' => false,
+                'auto_print' => true,
                 'open_drawer' => false,
                 'print_logo' => false,
             ]);

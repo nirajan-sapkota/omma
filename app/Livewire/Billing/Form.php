@@ -5,6 +5,7 @@ namespace App\Livewire\Billing;
 use App\Models\Patient;
 use App\Models\Test;
 use App\Models\TestCategory;
+use App\Services\AuditLogger;
 use App\Services\BillingService;
 use App\Services\Printing\PrinterService;
 use App\Services\SettingsService;
@@ -204,7 +205,7 @@ class Form extends Component
         }
     }
 
-    public function save(BillingService $billing, PrinterService $printer, SettingsService $settings)
+    public function save(BillingService $billing, PrinterService $printer, SettingsService $settings, AuditLogger $audit)
     {
         $this->validate();
 
@@ -249,12 +250,38 @@ class Form extends Component
 
         $printerSettings = $settings->printer();
 
+        $autoPrint = (bool) $printerSettings->auto_print;
+        $serverPrint = null;
+
+        // A bill generated now prints now. Server-side transports (Windows
+        // queue, network, serial/bridge) are dispatched here so no browser
+        // USB session is needed; the browser (WebUSB) printer is handled by
+        // the receipt panel below via the auto_print flag.
+        if ($autoPrint
+            && ($printerSettings->connection_type ?: 'browser') !== 'browser'
+            && ($printerSettings->bill_target ?: 'thermal') === 'thermal') {
+            $serverPrint = $printer->printBill($bill, $printerSettings);
+
+            $audit->log(
+                $serverPrint['ok'] ? 'bill.printed' : 'bill.print_failed',
+                'printing',
+                ($serverPrint['ok'] ? 'Receipt printed via ' : 'Print failed via ').$serverPrint['mode'].' for '.$bill->invoice_number,
+                ['message' => $serverPrint['message']],
+                $bill
+            );
+
+            // Already printed by the server — the browser must not print it again.
+            $autoPrint = false;
+        }
+
         $this->createdBill = [
             'id' => $bill->id,
             'invoice' => $bill->invoice_number,
             'total' => (float) $bill->grand_total,
             'currency' => $settings->currencySymbol(),
-            'auto_print' => (bool) $printerSettings->auto_print,
+            'auto_print' => $autoPrint,
+            'server_print_ok' => $serverPrint['ok'] ?? null,
+            'server_print_message' => $serverPrint['message'] ?? null,
             'data_url' => route('bills.receipt-data', $bill),
             'log_url' => route('bills.print-log', $bill),
             'view_url' => route('bills.show', $bill),

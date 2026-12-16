@@ -40,7 +40,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('paper_width')->default(80);
             $table->string('encoding', 20)->default('CP437');
             $table->unsignedTinyInteger('density')->default(8);
-            $table->boolean('auto_print')->default(false);
+            $table->boolean('auto_print')->default(true);
             $table->boolean('open_drawer')->default(false);
             $table->boolean('print_logo')->default(false);
             $table->text('notes')->nullable();

@@ -27,6 +27,12 @@
                         <span x-text="message"></span>
                     </div>
 
+                    @if (! empty($createdBill['server_print_message']))
+                        <div x-show="!message" class="rounded-lg border px-4 py-3 text-sm font-medium {{ $createdBill['server_print_ok'] ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800' }}">
+                            {{ $createdBill['server_print_ok'] ? 'Receipt printed automatically. ' : 'Automatic print failed. ' }}{{ $createdBill['server_print_message'] }}
+                        </div>
+                    @endif
+
                     <div class="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                         <div class="flex items-center gap-2 text-sm">
                             <span class="h-2.5 w-2.5 rounded-full" :class="thermal.connected ? 'bg-emerald-500' : 'bg-slate-300'"></span>

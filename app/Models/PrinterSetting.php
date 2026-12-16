@@ -54,6 +54,7 @@ class PrinterSetting extends Model
             'label_media' => 'continuous',
             'encoding' => 'CP437',
             'density' => 8,
+            'auto_print' => true,
         ]);
     }
 }
