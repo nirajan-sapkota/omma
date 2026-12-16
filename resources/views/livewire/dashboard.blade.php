@@ -1,6 +1,34 @@
 @php
     $currency = $company->currency_symbol ?: 'Rs.';
     $maxBar = max(1, collect($week)->max('total'));
+
+    // Revenue chart axes: dates run down the vertical (Y) axis, money runs
+    // across the horizontal (X) axis. Round the X scale up to a nice maximum
+    // (1 / 2 / 2.5 / 5 x 10^n) so the four tick intervals stay readable at
+    // any revenue level. With no revenue yet the scale defaults to 0-100.
+    $rawMax = (float) collect($week)->max('total');
+    if ($rawMax <= 0) {
+        $axisMax = 100.0;
+    } else {
+        $magnitude = 10 ** (int) floor(log10($rawMax));
+        $normalized = $rawMax / $magnitude;
+        $nice = $normalized <= 1 ? 1 : ($normalized <= 2 ? 2 : ($normalized <= 2.5 ? 2.5 : ($normalized <= 5 ? 5 : 10)));
+        $axisMax = $nice * $magnitude;
+    }
+    $axisTicks = [0.0, 0.25, 0.5, 0.75, 1.0];
+
+    $formatAxisMoney = function ($value) use ($currency) {
+        if ($value >= 1000) {
+            $k = $value / 1000;
+
+            return $currency.' '.rtrim(rtrim(number_format($k, 2), '0'), '.').'k';
+        }
+
+        return $currency.' '.rtrim(rtrim(number_format($value, 2), '0'), '.');
+    };
+    $formatMoney = function ($value) use ($currency) {
+        return $currency.' '.rtrim(rtrim(number_format((float) $value, 2), '0'), '.');
+    };
 @endphp
 
 <div class="space-y-6">
@@ -82,22 +110,65 @@
                 <span class="badge-green">Live from database</span>
             </div>
             <div class="p-5">
-                <div class="flex h-48 items-end gap-3">
+                <style>
+                    /* Dashboard revenue chart: plain CSS (no build step).
+                       Dates run down the vertical (Y) axis, money across
+                       the horizontal (X) axis -- one row per day, the bar
+                       length is proportional to that day's revenue. */
+                    .dash-chart { --dc-date: 5.9rem; --dc-value: 7rem; }
+                    .dash-chart-row { display: flex; align-items: center; gap: .5rem; }
+                    .dash-chart-headrow { margin-bottom: 4px; }
+                    .dash-chart-axis-title { flex: 0 0 var(--dc-date); text-align: right; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--color-slate-400); }
+                    .dash-chart-flex { flex: 1 1 auto; min-width: 0; }
+                    .dash-chart-date { flex: 0 0 var(--dc-date); text-align: right; font-size: 11px; font-weight: 600; color: var(--color-slate-600); white-space: nowrap; }
+                    .dash-chart-plot { flex: 1 1 auto; min-width: 0; height: 26px; border-left: 1px solid var(--chart-grid); background-color: var(--chart-track); background-image: linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)), linear-gradient(90deg, var(--chart-grid), var(--chart-grid)); background-size: 1px 100%; background-repeat: no-repeat; background-position: 25% 0, 50% 0, 75% 0, 100% 0; }
+                    .dash-chart-bar { height: 14px; margin: 6px 0; border-radius: 0 6px 6px 0; background: linear-gradient(90deg, var(--chart-1), var(--chart-1-hi)); transition: width .3s ease; }
+                    .dash-chart-value { flex: 0 0 var(--dc-value); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .dash-chart-ticks { flex: 1 1 auto; min-width: 0; position: relative; height: 18px; border-top: 1px solid var(--chart-grid); }
+                    .dash-chart-tick { position: absolute; top: 3px; transform: translateX(-50%); font-size: 10px; color: var(--color-slate-400); white-space: nowrap; font-variant-numeric: tabular-nums; }
+                    .dash-chart-tick-first { transform: none; }
+                    .dash-chart-tick-last { transform: translateX(-100%); }
+                    .dash-chart-x-title { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--color-slate-400); }
+                    .dash-chart-spacer { flex: 0 0 var(--dc-date); }
+                    .dash-chart-value-spacer { flex: 0 0 var(--dc-value); }
+                </style>
+
+                <div class="dash-chart" role="img" aria-label="Revenue for the last 7 days: dates on the vertical axis, money on the horizontal axis.">
+                    <div class="dash-chart-row dash-chart-headrow">
+                        <div class="dash-chart-axis-title">Date</div>
+                        <div class="dash-chart-flex"></div>
+                        <div class="dash-chart-value-spacer"></div>
+                    </div>
+
                     @foreach ($week as $day)
-                        <div class="group flex flex-1 flex-col items-center gap-2">
-                            <div class="relative flex w-full flex-1 items-end">
+                        <div class="dash-chart-row">
+                            <div class="dash-chart-date">{{ \Illuminate\Support\Carbon::parse($day['date'])->format('D d M') }}</div>
+                            <div class="dash-chart-plot">
                                 <div
-                                    class="w-full rounded-t-[6px] shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-all duration-300 group-hover:brightness-110"
-                                    style="height: {{ max(4, round(($day['total'] / $maxBar) * 100)) }}%;background:linear-gradient(180deg,var(--chart-1-hi),var(--chart-1))"
-                                    title="{{ $day['date'] }}: {{ $currency }} {{ number_format($day['total'], 2) }}"
+                                    class="dash-chart-bar"
+                                    style="width: {{ round(($day['total'] / $axisMax) * 100, 1) }}%"
+                                    title="{{ \Illuminate\Support\Carbon::parse($day['date'])->format('d M Y') }}: {{ $formatMoney($day['total']) }}"
                                 ></div>
                             </div>
-                            <div class="text-center">
-                                <p class="text-[11px] font-bold uppercase text-slate-500">{{ $day['label'] }}</p>
-                                <p class="text-[10px] text-slate-400">{{ number_format($day['total'], 0) }}</p>
-                            </div>
+                            <div class="dash-chart-value" title="{{ $formatMoney($day['total']) }}">{{ $formatMoney($day['total']) }}</div>
                         </div>
                     @endforeach
+
+                    <div class="dash-chart-row">
+                        <div class="dash-chart-spacer"></div>
+                        <div class="dash-chart-ticks">
+                            @foreach ($axisTicks as $tickIndex => $fraction)
+                                <span class="dash-chart-tick {{ $tickIndex === 0 ? 'dash-chart-tick-first' : ($tickIndex === count($axisTicks) - 1 ? 'dash-chart-tick-last' : '') }}" style="left: {{ $fraction * 100 }}%">{{ $formatAxisMoney($axisMax * $fraction) }}</span>
+                            @endforeach
+                        </div>
+                        <div class="dash-chart-value-spacer"></div>
+                    </div>
+
+                    <div class="dash-chart-row">
+                        <div class="dash-chart-spacer"></div>
+                        <div class="dash-chart-x-title">Money ({{ $currency }})</div>
+                        <div class="dash-chart-value-spacer"></div>
+                    </div>
                 </div>
             </div>
         </div>
