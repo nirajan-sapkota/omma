@@ -149,7 +149,14 @@ class LogoutReportService
                 throw new \RuntimeException('SMTP host is not configured.');
             }
 
-            Mail::to($recipients)->send(new LogoutReportMail($session, $user, $summary, $report->file_path));
+            Mail::to($recipients)->send(new LogoutReportMail(
+                $session,
+                $user,
+                $summary,
+                $report->file_path,
+                $email->from_address ?: config('mail.from.address'),
+                $email->from_name ?: config('mail.from.name'),
+            ));
 
             $report->update([
                 'email_status' => 'sent',
