@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\SettingsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -31,9 +32,17 @@ class LogoutReportMail extends Mailable
             ? new Address($this->fromAddress, $this->fromName ?: config('mail.from.name'))
             : null;
 
+        $company = app(SettingsService::class)->company();
+        $currency = $company->currency_symbol ?: $company->currency ?: 'Rs.';
+        $dayTotal = $this->summary['day_billed'] ?? $this->summary['billed'] ?? 0;
+        $dayDate = $this->summary['day_date'] ?? $this->session->logout_at?->toDateString();
+
         return new Envelope(
             from: $from,
-            subject: 'Operator Logout Audit - '.$this->user->name.' - '.$this->session->logout_at?->format('Y-m-d H:i'),
+            subject: 'Daily Billing Summary'
+                .($dayDate ? ' - '.$dayDate : '')
+                .' - Total Collected: '.$currency.' '.number_format((float) $dayTotal, 2)
+                .' - '.$this->user->name,
         );
     }
 

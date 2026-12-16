@@ -2,7 +2,6 @@
 
 namespace App\Services\Excel;
 
-use App\Models\Bill;
 use App\Models\User;
 use App\Models\UserSession;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -10,7 +9,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -60,6 +58,7 @@ class ExcelExportService
             ['Total tests performed', $summary['performed'] ?? 0],
             ['Total verified tests', $summary['verified'] ?? 0],
             ['Total billed amount ('.$this->currency.')', round($summary['billed'] ?? 0, 2)],
+            ['Total collected today ('.$this->currency.')', round($summary['day_billed'] ?? 0, 2)],
             ['Total discounts ('.$this->currency.')', round($summary['discounts'] ?? 0, 2)],
             ['Cancelled / voided bills', $summary['voided'] ?? 0],
             [null, null],
@@ -77,11 +76,11 @@ class ExcelExportService
             $summarySheet->getStyle($cell)->getFont()->setBold(true);
         }
 
-        $summarySheet->getStyle('B17:B18')->getNumberFormat()->setFormatCode('#,##0.00');
+        $summarySheet->getStyle('B17:B19')->getNumberFormat()->setFormatCode('#,##0.00');
         $summarySheet->getColumnDimension('A')->setWidth(38);
         $summarySheet->getColumnDimension('B')->setWidth(52);
-        $summarySheet->getStyle('A4:B20')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-        $summarySheet->getStyle('A4:B20')->getBorders()->getAllBorders()->getColor()->setRGB('D8DEE9');
+        $summarySheet->getStyle('A4:B21')->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $summarySheet->getStyle('A4:B21')->getBorders()->getAllBorders()->getColor()->setRGB('D8DEE9');
         $summarySheet->freezePane('A2');
 
         $this->transactionSheet($spreadsheet, $bills);

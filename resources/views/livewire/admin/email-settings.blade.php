@@ -39,7 +39,7 @@
                     <div class="mt-5">
                         <label class="label" for="recipients">Administrator recipient email addresses</label>
                         <textarea id="recipients" rows="3" class="input" wire:model="recipients" placeholder="admin@lab.com&#10;owner@lab.com"></textarea>
-                        <p class="mt-1 text-[11px] text-slate-500">One address per line, or separated by commas. Multiple recipients are supported.</p>
+                        <p class="mt-1 text-[11px] text-slate-500">One address per line, or separated by commas. Active admin users' email addresses are also included automatically.</p>
                         @error('recipients') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
                 </div>

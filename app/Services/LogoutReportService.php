@@ -123,7 +123,7 @@ class LogoutReportService
     {
         /** @var EmailSetting $email */
         $email = $this->settings->email();
-        $recipients = $email->recipientList();
+        $recipients = $this->recipientsFor($email);
 
         if (! $email->enabled || ! $email->send_on_logout) {
             $report->update(['email_status' => 'disabled']);
@@ -135,7 +135,7 @@ class LogoutReportService
         if ($recipients === []) {
             $report->update([
                 'email_status' => 'no_recipients',
-                'email_error' => 'No valid administrator recipient email addresses are configured.',
+                'email_error' => 'No valid recipient or active admin email addresses are configured.',
                 'recipients' => null,
             ]);
 
@@ -172,6 +172,32 @@ class LogoutReportService
         }
     }
 
+    /**
+     * Configured report recipients plus every active admin user's
+     * deliverable email address, de-duplicated (case-insensitive).
+     * `.local` addresses are skipped: they are not routable via SMTP.
+     *
+     * @return array<int, string>
+     */
+    public function recipientsFor(EmailSetting $email): array
+    {
+        $adminEmails = User::query()
+            ->admins()
+            ->active()
+            ->pluck('email')
+            ->filter(fn ($address) => is_string($address)
+                && filter_var(trim($address), FILTER_VALIDATE_EMAIL)
+                && ! str_ends_with(strtolower(trim($address)), '.local'))
+            ->map(fn ($address) => trim($address))
+            ->values()
+            ->all();
+
+        return collect([...$email->recipientList(), ...$adminEmails])
+            ->unique(fn ($address) => strtolower($address))
+            ->values()
+            ->all();
+    }
+
     public function buildSummary(UserSession $session, User $user): array
     {
         $bills = Bill::query()
@@ -185,6 +211,13 @@ class LogoutReportService
             ->where('voided_by', $user->id)
             ->whereBetween('voided_at', [$session->login_at, $session->logout_at ?? Carbon::now()]);
 
+        // Whole-lab total for the calendar day of logout (all operators),
+        // e.g. "today collected Rs. 40,000.00".
+        $logoutAt = $session->logout_at ?? Carbon::now();
+        $dayBills = Bill::query()
+            ->completed()
+            ->between($logoutAt->copy()->startOfDay(), $logoutAt->copy()->endOfDay());
+
         return [
             'patients' => $bills->pluck('patient_id')->unique()->count(),
             'bills' => $bills->count(),
@@ -194,6 +227,9 @@ class LogoutReportService
             'discounts' => round((float) $completed->sum('discount_amount'), 2),
             'voided' => $voided->count(),
             'voided_amount' => round((float) $voided->sum('grand_total'), 2),
+            'day_billed' => round((float) (clone $dayBills)->sum('grand_total'), 2),
+            'day_bills' => (clone $dayBills)->count(),
+            'day_date' => $logoutAt->toDateString(),
         ];
     }
 
