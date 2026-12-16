@@ -353,7 +353,6 @@ export async function renderReceiptCanvas(data, options = {}) {
         pushCenter(company.footer, { px: 19, color: '#333' });
     }
 
-    pushCenter('Thank you.', { px: 19, color: '#333' });
     pushCenter(`Printed ${data?.printed_at || ''}`, { px: 17, color: '#333', gapBefore: mm(3), gapAfter: mm(5) });
 
     const height = Math.max(1, Math.ceil(y));

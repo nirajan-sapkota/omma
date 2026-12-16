@@ -1,5 +1,7 @@
-import './thermal-printer.js';
-import { renderReceiptCanvas } from './receipt-renderer.js';
+// Bump the ?v= tokens when thermal-printer.js or receipt-renderer.js change,
+// otherwise browsers serve the cached ES modules.
+import './thermal-printer.js?v=2';
+import { renderReceiptCanvas } from './receipt-renderer.js?v=2';
 
 window.labposToast = function (payload) {
     window.dispatchEvent(new CustomEvent('labpos-toast', { detail: payload }));

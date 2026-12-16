@@ -12,7 +12,7 @@ const USB_CHUNK_SIZE = 4096;
 const USB_PACKET_DELAY_MS = 6;
 const STORAGE_KEY = 'labpos.thermal.printer.v1';
 
-import { buildEscPosRasterPacketList } from './receipt-renderer.js';
+import { buildEscPosRasterPacketList } from './receipt-renderer.js?v=2';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
